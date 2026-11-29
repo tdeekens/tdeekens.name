@@ -7,12 +7,24 @@ import '@styles/tailwind.css';
 
 type Props = {
   title: string;
+  description?: string;
+  ogType?: 'website' | 'article';
 };
 
-const { title } = Astro.props;
+const DEFAULT_DESCRIPTION =
+  'Tobias Deekens is a Principal Engineer at commercetools focussing on frontend architecture. Articles, talks, a blog and some nonsense.';
+
+const {
+  title,
+  description = DEFAULT_DESCRIPTION,
+  ogType = 'website',
+} = Astro.props;
 
 // With `build.format: 'file'` the URL can end in `.html` during the build.
 const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '') || '/';
+const isNotFound = pathname === '/404';
+const canonicalUrl = new URL(pathname, Astro.site).href;
+const ogImageUrl = new URL('/me.jpg', Astro.site).href;
 ---
 
 <!doctype html>
@@ -22,12 +34,23 @@ const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '
     <meta name="viewport" content="width=device-width" />
     <meta name="theme-color" content={THEME_COLORS.light} />
     <title>{title}</title>
+    <meta name="description" content={description} />
+    {!isNotFound && <link rel="canonical" href={canonicalUrl} />}
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="Tobias Deekens" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!isNotFound && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:site" content="@tdeekens" />
     <link rel="icon" href="/favicon.ico" />
     {/* Sets data-theme before first paint to avoid a flash of the wrong theme. */}
     <script is:inline set:html={themeInitScript} />
     {/* counter.dev: cookieless analytics. `is:inline` keeps Astro from bundling it. */}
     <script
       is:inline
+      defer
       src="https://cdn.counter.dev/script.js"
       data-id="3d15cbd2-884b-4e6f-a685-b4368d84c37e"
       data-utcoffset="1"
