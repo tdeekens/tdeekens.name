@@ -25,11 +25,12 @@ const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '
     <link rel="icon" href="/favicon.ico" />
     {/* Sets data-theme before first paint to avoid a flash of the wrong theme. */}
     <script is:inline set:html={themeInitScript} />
+    {/* counter.dev: cookieless analytics. `is:inline` keeps Astro from bundling it. */}
     <script
       is:inline
-      defer
-      data-domain="tdeekens.name"
-      src="https://plausible.io/js/script.js"
+      src="https://cdn.counter.dev/script.js"
+      data-id="3d15cbd2-884b-4e6f-a685-b4368d84c37e"
+      data-utcoffset="1"
     ></script>
     <slot name="head" />
   </head>

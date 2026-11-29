@@ -1,6 +1,6 @@
 # Migration plan: Vercel + Next.js → Astro + Bunny
 
-Status: code complete on `migrate-to-astro`; Phase 0 spike and cutover need Bunny/Eden/Plausible accounts · Branch: `migrate-to-astro`
+Status: code complete on `migrate-to-astro`; Phase 0 spike and cutover need Bunny/Eden accounts · Branch: `migrate-to-astro`
 
 ## Decisions
 
@@ -18,7 +18,7 @@ Status: code complete on `migrate-to-astro`; Phase 0 spike and cutover need Bunn
 | Host | **Bunny**: Storage (Frankfurt, optional Stockholm replica) + global CDN + Edge Script. |
 | Deploys | GitHub Actions on `main` (or manual run): build → upload `dist/` → deploy edge script → purge cache. |
 | Staging | **None.** Before the cutover, production on Bunny is only reachable on its `*.b-cdn.net` hostname, which serves `X-Robots-Tag: noindex` (`NOINDEX_HOSTS`). Local testing via `pnpm serve:local`. |
-| Analytics | **Plausible** script embedded directly. Vercel Analytics + Speed Insights removed. |
+| Analytics | **counter.dev** (free, cookieless) script embedded directly. Vercel Analytics + Speed Insights removed. |
 | Logging | Structured JSON to `console`, `pino` removed. |
 | DNS | Stays at **all-inkl** (mail stays untouched). `www` → CNAME to Bunny. Apex → all-inkl HTTPS redirect to `www`. |
 | URLs | Unchanged: every page, `/cv` redirect, no trailing slashes (308 to the slash-less URL), `sitemap.xml`, `robots.txt`, `blogroll.xml`, `Link` and `Vary: Accept` headers. |
@@ -110,7 +110,7 @@ All differences against production are intended:
 1. A day before: lower TTL of the `www` CNAME at all-inkl (e.g. 300 s).
 2. Parity check on the Bunny `b-cdn.net` hostname until green.
 3. Switch `www` CNAME to the Bunny pull zone hostname; configure the apex redirect at all-inkl (HTTPS via Let's Encrypt).
-4. Watch Plausible, Bunny logs, Eden dashboard.
+4. Watch counter.dev, Bunny logs, Eden dashboard.
 5. Rollback: point `www` (and apex) back to Vercel (`cname.vercel-dns.com` / `76.76.21.21`).
 6. Before merging to `main`: disconnect the Vercel Git integration (or Vercel tries to build the Astro site). Vercel keeps serving its last production deployment, which is the rollback target.
 7. After a week: delete the Vercel project. (Next.js, `@vercel/*`, `next-sitemap`, `pino` and Jest are already removed from the repo.)
@@ -119,6 +119,6 @@ All differences against production are intended:
 
 - Bunny: storage zone, its pull zone, edge script (with linked pull zone), database.
 - Eden AI: account, EU endpoint key, spend limit.
-- Plausible: site for `tdeekens.name`.
+- counter.dev: account (done; site id is in `src/layouts/base.astro`).
 - GitHub Actions secrets + Bunny edge script env vars.
 - all-inkl: CNAME switch, apex redirect.
