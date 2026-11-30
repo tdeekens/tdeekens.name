@@ -30,7 +30,6 @@
     "@bunny.net/edgescript-sdk": "0.13.0",
     "ai": "7.0.177",
     "astro": "7.4.13",
-    "gray-matter": "4.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",

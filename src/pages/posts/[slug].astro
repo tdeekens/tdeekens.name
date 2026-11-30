@@ -26,6 +26,8 @@ const description =
   description={description}
   ogType="article"
 >
+  {/* Lets postbuild keep drafts out of the chat context; no SEO effect. */}
+  {post.data.draft && <meta slot="head" name="draft" content="true" />}
   <Text.Headline as="h1">{post.data.title}</Text.Headline>
   <Content components={{ ...postComponents, Blockquote, Image }} />
 </Base>
