@@ -20,7 +20,6 @@ type StreamPart =
 const context: CvContext = {
   combinedMarkdown: '# Curriculum vitae\n\nTobias works at commercetools.',
   approxTokens: 12,
-  builtAt: 0,
 };
 
 const chunks: StreamPart[] = [

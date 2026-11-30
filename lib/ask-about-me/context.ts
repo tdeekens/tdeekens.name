@@ -3,7 +3,6 @@ import { ASK_ABOUT_ME_CONFIG, type SourcePath } from './config';
 export type CvContext = {
   combinedMarkdown: string;
   approxTokens: number;
-  builtAt: number;
 };
 
 export type ContextSource = {
@@ -25,7 +24,7 @@ export const titleFromPath = (path: SourcePath): string => {
   return path.replace('/posts/', 'Post: ');
 };
 
-export const trimToParagraph = (markdown: string, maxChars: number): string => {
+const trimToParagraph = (markdown: string, maxChars: number): string => {
   const trimmed = markdown.trim();
   if (trimmed.length <= maxChars) {
     return trimmed;
@@ -63,7 +62,6 @@ const combineSources = (sources: ContextSource[]): string =>
 export const buildCvContext = (
   pageSources: ContextSource[],
   posts: ContextSource[],
-  now: number = Date.now(),
 ): CvContext => {
   const sources = ASK_ABOUT_ME_CONFIG.includePosts
     ? [...pageSources, ...posts]
@@ -73,6 +71,5 @@ export const buildCvContext = (
   return {
     combinedMarkdown,
     approxTokens: Math.ceil(combinedMarkdown.length / 4),
-    builtAt: now,
   };
 };
