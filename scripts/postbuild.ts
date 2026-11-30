@@ -84,11 +84,17 @@ function writeContext(
 /** Rough token estimate sent as `X-Markdown-Tokens`. */
 const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
-function writeRoutes(markdownByRoute: Map<string, string>) {
+function writeRoutes(
+  markdownByRoute: Map<string, string>,
+  drafts: Set<string>,
+) {
   const routes: TRouteManifest = Object.fromEntries(
     [...markdownByRoute].map(([route, markdown]) => [
       route,
-      { markdownTokens: countWords(markdown) },
+      {
+        markdownTokens: countWords(markdown),
+        ...(drafts.has(route) && { draft: true }),
+      },
     ]),
   );
   writeFileSync('edge/generated/routes.json', JSON.stringify(routes) + '\n');
@@ -98,7 +104,7 @@ function main() {
   const pages = listHtml(DIST).filter((file) => routeOf(file) !== '/404');
   const { markdownByRoute, drafts } = writeMarkdown(pages);
   const context = writeContext(markdownByRoute, drafts);
-  writeRoutes(markdownByRoute);
+  writeRoutes(markdownByRoute, drafts);
 
   console.error(
     `postbuild: ${markdownByRoute.size} markdown pages, context ~${context.approxTokens} tokens`,

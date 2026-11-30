@@ -141,6 +141,10 @@ export function createHandler(deps: HandlerDeps) {
     if (!hasExtension(path)) {
       const route = deps.routes[path];
       const base = fileBaseFromRoute(path);
+      // Drafts carry a robots meta tag too; the header also covers markdown.
+      const robots: Record<string, string> = route?.draft
+        ? { 'X-Robots-Tag': 'noindex, nofollow' }
+        : {};
 
       if (
         route?.markdownTokens !== undefined &&
@@ -152,6 +156,7 @@ export function createHandler(deps: HandlerDeps) {
             'Content-Type': 'text/markdown; charset=utf-8',
             'X-Markdown-Tokens': String(route.markdownTokens),
             'Cache-Control': CACHE.page,
+            ...robots,
           });
         }
       }
@@ -163,6 +168,7 @@ export function createHandler(deps: HandlerDeps) {
       return withCommonHeaders(page, url, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': CACHE.page,
+        ...robots,
       });
     }
 

@@ -16,4 +16,11 @@ export const fileBaseFromRoute = (route: string): string =>
  * bundled into the edge, so unknown paths never reach storage and markdown
  * responses can stream with a precomputed token count.
  */
-export type TRouteManifest = Record<string, { markdownTokens?: number }>;
+export type TRouteManifest = Record<
+  string,
+  {
+    markdownTokens?: number;
+    /** Draft post: served for previews, but with `X-Robots-Tag: noindex`. */
+    draft?: boolean;
+  }
+>;
