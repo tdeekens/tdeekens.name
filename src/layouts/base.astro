@@ -1,6 +1,7 @@
 ---
-import AppChrome from '@components/app-chrome';
 import Header from '@components/header';
+import PageControls from '@components/page-controls.astro';
+import ShortcutsHelp from '@components/shortcuts-help.astro';
 import { routeFromFile } from '@lib/route';
 import { THEME_COLORS, themeInitScript } from '@lib/theme';
 
@@ -69,7 +70,13 @@ const ogImageUrl = new URL('/me.jpg', Astro.site).href;
   </head>
   <body>
     <div class="relative">
-      <AppChrome client:idle pathname={pathname} />
+      <PageControls />
+      <ShortcutsHelp pathname={pathname} />
+      <script>
+        import { initChrome } from '@lib/chrome';
+
+        initChrome();
+      </script>
       <Header pathname={pathname} />
       <div class="flex items-center justify-center">
         <main class="max-w-5xl mx-4 my-8 font-custom md:mx-16 xl:text-md print:text-sm">

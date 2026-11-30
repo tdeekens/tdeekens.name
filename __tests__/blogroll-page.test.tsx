@@ -12,12 +12,7 @@ import {
 
 const { default: Blogroll } = await import('@views/blogroll');
 const { blogroll } = await import('@lib/blogroll');
-const { useShortcuts } = await import('@lib/use-shortcuts');
-
-function WithShortcuts() {
-  useShortcuts('/blogroll', () => {});
-  return <Blogroll />;
-}
+const { initChrome } = await import('@lib/chrome');
 
 let replaceState: MockInstance<History['replaceState']>;
 
@@ -165,10 +160,13 @@ describe('Blogroll search', () => {
 
   it('focuses the search with "/" without typing the slash', async () => {
     const user = setup();
-    render(<WithShortcuts />);
+    render(<Blogroll />);
+    // No chrome markup here; the page route comes from the URL.
+    const cleanupChrome = initChrome();
 
     await user.keyboard('/');
     expect(search()).toHaveFocus();
     expect(search()).toHaveValue('');
+    cleanupChrome();
   });
 });

@@ -1,5 +1,5 @@
-import { BLOGROLL_SEARCH_ID } from '@lib/blogroll-search';
-import { toggleTheme } from '@lib/theme';
+/** Shortcut actions by name, so static markup can refer to them. */
+export type TShortcutAction = 'toggle-theme' | 'focus-blogroll-search';
 
 type TShortcutBase = {
   keys: string;
@@ -10,7 +10,10 @@ type TShortcutBase = {
 
 /** Either navigates to `path` or runs `action`. */
 export type TShortcut = TShortcutBase &
-  ({ path: string; action?: never } | { action: () => void; path?: never });
+  (
+    | { path: string; action?: never }
+    | { action: TShortcutAction; path?: never }
+  );
 
 export const shortcuts: TShortcut[] = [
   { keys: 'g h', path: '/', label: 'Home' },
@@ -20,10 +23,10 @@ export const shortcuts: TShortcut[] = [
   { keys: 'g j', path: '/jukebox', label: 'Jukebox' },
   { keys: 'g d', path: '/cooking-diary', label: 'Cooking diary' },
   { keys: 'g n', path: '/nonsense', label: 'Nonsense' },
-  { keys: 't', action: toggleTheme, label: 'Toggle dark / light theme' },
+  { keys: 't', action: 'toggle-theme', label: 'Toggle dark / light theme' },
   {
     keys: '/',
-    action: () => document.getElementById(BLOGROLL_SEARCH_ID)?.focus(),
+    action: 'focus-blogroll-search',
     label: 'Search the blogroll',
     onlyOn: '/blogroll',
   },

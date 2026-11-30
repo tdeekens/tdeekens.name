@@ -1,0 +1,105 @@
+---
+import { shortcutsFor } from '@lib/shortcuts';
+
+type Props = {
+  /** Current route; page-specific shortcuts are listed only there. */
+  pathname: string;
+};
+
+/**
+ * Native modal `<dialog>`: the browser traps focus, makes the page inert,
+ * closes on Escape and returns focus to the opener on close.
+ *
+ * Every row is also usable without the keyboard shortcut: page rows are real
+ * links, action rows are buttons that close the dialog and then act. With
+ * shortcuts off, `lib/chrome.ts` dims the key hints (`data-dimmed`) and hides
+ * the spoken keys.
+ */
+const { pathname } = Astro.props;
+const shortcuts = shortcutsFor(pathname);
+
+const ROW_CLASSES =
+  'flex w-full items-center justify-between gap-4 px-2 py-1.5 rounded text-left text-fg-soft';
+const INTERACTIVE_ROW_CLASSES = `${ROW_CLASSES} hover:bg-surface-2 hover:text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus`;
+const KBD_CLASSES =
+  'px-1.5 min-w-[1.5rem] text-center py-0.5 text-[11px] font-normal text-fg-soft bg-surface-2 border border-line-soft rounded shadow-[0_1px_0_0_rgba(0,0,0,0.08)]';
+
+const rows = [
+  ...shortcuts.map((shortcut) => ({ ...shortcut, keyList: shortcut.keys.split(' ') })),
+  { keys: '?', keyList: ['?'], label: 'Show this help' },
+];
+---
+
+<dialog
+  id="shortcuts-help"
+  data-pathname={pathname}
+  aria-labelledby="shortcuts-help-title"
+  class="m-auto w-[calc(100%-2rem)] max-w-sm p-0 overflow-hidden bg-surface text-fg rounded-md shadow-2xl font-mono text-xs backdrop:bg-black/60 backdrop:backdrop-blur-sm print:hidden"
+>
+  <div
+    class="flex items-center justify-between px-4 py-2 border-b border-line-faint bg-surface-muted"
+  >
+    <h2 id="shortcuts-help-title" class="font-semibold text-fg-soft">
+      Keyboard shortcuts
+    </h2>
+    <button
+      type="button"
+      data-close-shortcuts
+      class="text-[10px] text-fg-soft hover:text-fg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus rounded px-1"
+    >
+      Close (esc)
+    </button>
+  </div>
+  <ul class="px-2 py-2">
+    {
+      rows.map((row) => {
+        const keys = (
+          <Fragment>
+            <span>{row.label}</span>
+            {/* Visual hint only; the spoken version is the sr-only text. */}
+            <span aria-hidden="true" data-shortcut-keys class="flex gap-1 data-[dimmed]:opacity-50">
+              {row.keyList.map((key) => <kbd class={KBD_CLASSES}>{key}</kbd>)}
+            </span>
+            <span class="sr-only" data-shortcut-spoken>
+              , shortcut {row.keyList.join(' then ')}
+            </span>
+          </Fragment>
+        );
+        if ('action' in row && row.action) {
+          return (
+            <li>
+              <button type="button" data-shortcut-action={row.action} class={INTERACTIVE_ROW_CLASSES}>
+                {keys}
+              </button>
+            </li>
+          );
+        }
+        if ('path' in row && row.path) {
+          return (
+            <li>
+              <a
+                href={row.path}
+                aria-current={row.path === pathname ? 'page' : undefined}
+                class={`${INTERACTIVE_ROW_CLASSES} aria-[current=page]:text-fg aria-[current=page]:font-semibold`}
+              >
+                {keys}
+              </a>
+            </li>
+          );
+        }
+        return <li class={ROW_CLASSES}>{keys}</li>;
+      })
+    }
+  </ul>
+  <label
+    class="flex items-center justify-between gap-4 px-4 py-2 border-t border-line-faint cursor-pointer"
+  >
+    <span class="text-fg-soft">Enable single-key shortcuts</span>
+    <input
+      type="checkbox"
+      checked
+      data-shortcuts-toggle
+      class="w-4 h-4 accent-focus focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+    />
+  </label>
+</dialog>
