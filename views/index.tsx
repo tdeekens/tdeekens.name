@@ -13,6 +13,32 @@ type THomeProps = {
   ask?: React.ReactNode;
 };
 
+type TArticle = {
+  title: string;
+  /** Internal post paths start with `/`; anything else is external. */
+  href: string;
+};
+
+const externalArticles: TArticle[] = [
+  {
+    title:
+      'The commercetools AI-first engineering journey: From autocomplete to near-universal adoption',
+    href: 'https://commercetools.com/blog/ai-first-engineering-at-commercetools',
+  },
+];
+
+/** Posts and external articles as one list, newest posts first, deduped by href. */
+const mergeArticles = (posts: THomeProps['posts']): TArticle[] => {
+  const articles = [
+    ...externalArticles,
+    ...posts.map((post) => ({
+      title: post.title,
+      href: `/posts/${post.slug}`,
+    })),
+  ];
+  return [...new Map(articles.map((a) => [a.href, a])).values()];
+};
+
 const Home = (props: THomeProps) => (
   <>
     <div className="flex-auto">
@@ -115,59 +141,14 @@ const Home = (props: THomeProps) => (
       </section>
 
       <section className="my-8">
-        <Text.Headline as="h2">🔗 External articles</Text.Headline>
-        <Text.Paragraph>
-          <ExternalLink href="https://commercetools.com/blog/ai-first-engineering-at-commercetools">
-            The commercetools AI-first engineering journey: From autocomplete to
-            near-universal adoption
-          </ExternalLink>
-        </Text.Paragraph>
-        <Text.Paragraph>
-          <InternalLink href="/posts/how-we-evaluated-the-impact-of-github-copilot-for-three-months">
-            How we evaluated the impact of GitHub Copilot for 3 months
-          </InternalLink>
-        </Text.Paragraph>
-        <Text.Paragraph>
-          <InternalLink href="/posts/three-years-of-sustaining-open-source-through-our-donation-program">
-            3 years of sustaining Open Source through our donation program
-          </InternalLink>
-        </Text.Paragraph>
-        <Text.Paragraph>
-          <InternalLink href="/posts/veni-vidi-vici-my-journey-into-mastering-remote-working-79131ec974d7">
-            Veni, vidi, vici: my journey into mastering remote working
-          </InternalLink>
-        </Text.Paragraph>
-        <Text.Paragraph>
-          <InternalLink href="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229">
-            Five practical tips when using React hooks in production
-          </InternalLink>
-        </Text.Paragraph>
-        <Text.Paragraph>
-          <InternalLink href="/posts/render-props-apollo-and-formik-build-and-compose-forms-in-react-with-ease-f79a594be239">
-            Render Props, Apollo and Formik: build and compose forms in React
-            with ease
-          </InternalLink>
-        </Text.Paragraph>
-        <Text.Paragraph>
-          <InternalLink href="/posts/seven-patterns-by-example-the-many-ways-to-type-radio-in-react-bfe14322bb6f">
-            Seven patterns by example: The many ways to `type=&quot;radio&quot;`
-            in React
-          </InternalLink>
-        </Text.Paragraph>
-        <Text.Paragraph>
-          <InternalLink href="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9">
-            Embracing real-time feature toggling in your React application
-          </InternalLink>
-        </Text.Paragraph>
-      </section>
-
-      <section className="my-8">
-        <Text.Headline as="h2">📝 Blog</Text.Headline>
-        {props.posts.map((post) => (
-          <Text.Paragraph key={post.slug}>
-            <InternalLink href={`/posts/${post.slug}`}>
-              {post.title}
-            </InternalLink>
+        <Text.Headline as="h2">📝 Articles</Text.Headline>
+        {mergeArticles(props.posts).map((article) => (
+          <Text.Paragraph key={article.href}>
+            {article.href.startsWith('/') ? (
+              <InternalLink href={article.href}>{article.title}</InternalLink>
+            ) : (
+              <ExternalLink href={article.href}>{article.title}</ExternalLink>
+            )}
           </Text.Paragraph>
         ))}
       </section>
