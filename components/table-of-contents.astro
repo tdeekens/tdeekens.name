@@ -1,0 +1,52 @@
+---
+const SECTIONS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'work-experience', label: 'Work experience' },
+  { id: 'technology', label: 'Technology experiences' },
+  { id: 'side-projects', label: 'Side projects' },
+  { id: 'writing-and-talks', label: 'Blog posts, talks and workshops' },
+  { id: 'extracurricular-activities', label: 'Extracurricular activities' },
+  { id: 'education', label: 'University education' },
+] as const;
+---
+
+<details data-toc class="relative print:hidden">
+  <summary
+    class="cursor-pointer underline hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus"
+  >
+    Jump to section
+  </summary>
+  <ul
+    class="absolute right-0 z-50 mt-2 w-64 bg-surface border border-control-line shadow-lg py-2"
+  >
+    {
+      SECTIONS.map((section) => (
+        <li>
+          <a
+            href={`#${section.id}`}
+            class="block px-4 py-1 hover:bg-surface-2 focus-visible:outline-hidden focus-visible:bg-surface-2"
+          >
+            {section.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</details>
+<script>
+  // Native <details> opens and closes itself; this adds closing on Escape and
+  // after picking a section.
+  for (const toc of document.querySelectorAll<HTMLDetailsElement>('[data-toc]')) {
+    const close = () => {
+      toc.open = false;
+    };
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && toc.open) {
+        close();
+      }
+    });
+    for (const link of toc.querySelectorAll('a')) {
+      link.addEventListener('click', close);
+    }
+  }
+</script>
