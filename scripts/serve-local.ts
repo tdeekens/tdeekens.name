@@ -64,14 +64,7 @@ async function main() {
     ask: {
       context,
       limiter: inMemoryRateLimiter(ASK_ABOUT_ME_CONFIG.rateLimit),
-      getModel: () =>
-        createModel({
-          AI_PROVIDER: process.env.AI_PROVIDER,
-          AI_BASE_URL: process.env.AI_BASE_URL,
-          AI_API_KEY: process.env.AI_API_KEY,
-          AI_MODEL: process.env.AI_MODEL,
-          AI_AUTH: process.env.AI_AUTH,
-        }),
+      getModel: () => createModel(process.env),
       log: createLog({ host: 'local' }),
     },
   });

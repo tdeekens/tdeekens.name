@@ -74,14 +74,7 @@ const handle = createHandler({
   ask: {
     context: context as CvContext,
     limiter: createLimiter(),
-    getModel: () =>
-      createModel({
-        AI_PROVIDER: env.AI_PROVIDER,
-        AI_BASE_URL: env.AI_BASE_URL,
-        AI_API_KEY: env.AI_API_KEY,
-        AI_MODEL: env.AI_MODEL,
-        AI_AUTH: env.AI_AUTH,
-      }),
+    getModel: () => createModel(env),
     log,
   },
 });
