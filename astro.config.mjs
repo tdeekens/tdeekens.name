@@ -15,7 +15,12 @@ export default defineConfig({
   build: { format: 'file' },
   // Code fences are highlighted at build time by Shiki (no client JS).
   markdown: {
-    shikiConfig: { theme: 'github-dark', wrap: false },
+    shikiConfig: {
+      themes: { light: 'github-light', dark: 'github-dark' },
+      // Emit CSS variables only; styles/tailwind.css picks light or dark.
+      defaultColor: false,
+      wrap: false,
+    },
   },
   integrations: [react(), mdx()],
   // Import aliases (`@lib/*`, …) come from `paths` in tsconfig.json.

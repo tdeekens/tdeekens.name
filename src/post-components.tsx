@@ -45,7 +45,7 @@ export const postComponents = {
   pre: (props: React.HTMLAttributes<HTMLPreElement>) => (
     <pre
       {...props}
-      className={`${props.className ?? ''} my-6 p-4 font-mono text-sm leading-relaxed rounded-md`.trim()}
+      className={`${props.className ?? ''} code-block my-6 p-4 font-mono text-sm leading-relaxed rounded-md`.trim()}
     />
   ),
   PostImage,
