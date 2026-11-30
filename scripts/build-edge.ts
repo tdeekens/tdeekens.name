@@ -8,6 +8,8 @@ import { statSync } from 'node:fs';
 
 import { build } from 'esbuild';
 
+import { SITE_URL } from '../lib/site';
+
 const entry = process.argv[2] ?? 'edge/bunny.ts';
 const outfile = process.argv[3] ?? 'dist-edge/bunny.js';
 
@@ -25,6 +27,7 @@ async function main() {
     external: ['node:*'],
     mainFields: ['module', 'main'],
     conditions: ['worker', 'browser', 'import', 'default'],
+    define: { BUILD_SITE_URL: JSON.stringify(SITE_URL) },
     legalComments: 'none',
     logLevel: 'warning',
   });

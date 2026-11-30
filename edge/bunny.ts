@@ -5,7 +5,7 @@ import process from 'node:process';
  * enabled). Static files come from a Bunny Storage zone exposed through its
  * own pull zone (`STATIC_ORIGIN`). Bundled by `scripts/build-edge.ts`.
  *
- * Env: STATIC_ORIGIN, NOINDEX_HOSTS (comma separated, e.g. the b-cdn.net host), AI_PROVIDER,
+ * Env: STATIC_ORIGIN, AI_PROVIDER,
  * AI_BASE_URL, AI_API_KEY, AI_MODEL, AI_AUTH, BUNNY_DATABASE_URL,
  * BUNNY_DATABASE_AUTH_TOKEN.
  */
@@ -37,12 +37,10 @@ const env = process.env;
 const log = createLog({ host: 'bunny' });
 
 const staticOrigin = normalizeOrigin(env.STATIC_ORIGIN);
-const noIndexHosts = new Set(
-  (env.NOINDEX_HOSTS ?? '')
-    .split(',')
-    .map((host) => host.trim())
-    .filter(Boolean),
-);
+// Baked in by scripts/build-edge.ts from SITE_URL. Only the canonical host is
+// indexable; the *.b-cdn.net host and any other alias get noindex.
+declare const BUILD_SITE_URL: string;
+const siteHost = new URL(BUILD_SITE_URL).hostname;
 
 function createLimiter(): AsyncRateLimiter {
   const memory = inMemoryRateLimiter(ASK_ABOUT_ME_CONFIG.rateLimit);
@@ -71,7 +69,7 @@ function createLimiter(): AsyncRateLimiter {
 const handle = createHandler({
   fetchAsset: createStaticFetch(staticOrigin, log),
   routes,
-  isNoIndex: (url) => noIndexHosts.has(url.hostname),
+  isNoIndex: (url) => url.hostname !== siteHost,
   waitUntil: (promise) => Bunny.v1.waitUntil(promise),
   ask: {
     context: context as CvContext,
