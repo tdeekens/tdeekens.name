@@ -18,13 +18,20 @@ const FILES: Record<string, { body: string; type: string }> = {
   '/me.jpg': { body: 'jpg', type: 'image/jpeg' },
 };
 
-const fetchAsset: HandlerDeps['fetchAsset'] = async (path, method) => {
+const fetchAsset = vi.fn<HandlerDeps['fetchAsset']>(async (path, method) => {
   const file = FILES[path];
   return file
     ? new Response(method === 'HEAD' ? null : file.body, {
         headers: { 'Content-Type': file.type },
       })
     : new Response('missing', { status: 404 });
+});
+
+// `/posts/foo` has no markdown; the token counts come from postbuild.
+const routes: HandlerDeps['routes'] = {
+  '/': { markdownTokens: 4 },
+  '/bookshelf': { markdownTokens: 2 },
+  '/posts/foo': {},
 };
 
 const context: CvContext = {
@@ -61,6 +68,7 @@ const waitUntil = vi.fn();
 
 const handle = createHandler({
   fetchAsset,
+  routes,
   isNoIndex: (url) => url.hostname === 'site.b-cdn.net',
   waitUntil,
   ask: {
@@ -123,6 +131,12 @@ describe('pages', () => {
     expect(await (await get('/posts/foo')).text()).toBe('<h1>Foo</h1>');
   });
 
+  it('answers unknown pages without asking storage for them', async () => {
+    fetchAsset.mockClear();
+    expect((await get('/nope', { accept: 'text/markdown' })).status).toBe(404);
+    expect(fetchAsset.mock.calls).toEqual([['/404.html', 'GET']]);
+  });
+
   it('answers unknown pages with the 404 page', async () => {
     const response = await get('/nope');
     expect(response.status).toBe(404);
@@ -164,6 +178,18 @@ describe('markdown negotiation', () => {
     expect(response.headers.get('x-markdown-tokens')).toBe('4');
     expect(response.headers.get('vary')).toBe('Accept');
     expect(await response.text()).toBe('# Home\n\nHello there');
+  });
+
+  it('streams HEAD requests without a body', async () => {
+    const response = await handle(
+      new Request('https://www.example.com/', {
+        method: 'HEAD',
+        headers: { accept: 'text/markdown' },
+      }),
+    );
+    expect(response.headers.get('x-markdown-tokens')).toBe('4');
+    expect(fetchAsset).toHaveBeenLastCalledWith('/index.md', 'HEAD');
+    expect(response.body).toBeNull();
   });
 
   it('falls back to HTML when a page has no markdown', async () => {

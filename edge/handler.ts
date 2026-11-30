@@ -1,4 +1,4 @@
-import { fileBaseFromRoute } from '@lib/route';
+import { fileBaseFromRoute, type TRouteManifest } from '@lib/route';
 
 import { handleAsk, type AskDeps } from './ask-about-me';
 
@@ -10,6 +10,8 @@ import { handleAsk, type AskDeps } from './ask-about-me';
 export type HandlerDeps = {
   /** Fetches a built file, e.g. `/bookshelf.html`, from storage. */
   fetchAsset: (path: string, method: 'GET' | 'HEAD') => Promise<Response>;
+  /** Pages of this build; anything else is a 404 without a storage request. */
+  routes: TRouteManifest;
   ask: AskDeps;
   /** True for hosts that must not be indexed, e.g. the `*.b-cdn.net` one. */
   isNoIndex: (url: URL) => boolean;
@@ -37,8 +39,6 @@ const hasExtension = (path: string) => /\/[^/]*\.[^/]+$/.test(path);
 
 const redirect = (location: string, status: number) =>
   new Response(null, { status, headers: { Location: location } });
-
-const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
 /** Re-wraps a body so `waitUntil` resolves once it is fully sent or aborted. */
 function keepAliveUntilDone(
@@ -135,29 +135,27 @@ export function createHandler(deps: HandlerDeps) {
     }
 
     if (!hasExtension(path)) {
-      if (MARKDOWN_ACCEPT.test(request.headers.get('accept') ?? '')) {
-        const markdown = await deps.fetchAsset(
-          `${fileBaseFromRoute(path)}.md`,
-          'GET',
-        );
+      const route = deps.routes[path];
+      if (!route) {
+        return notFound(url, method);
+      }
+      const base = fileBaseFromRoute(path);
+
+      if (
+        route.markdownTokens !== undefined &&
+        MARKDOWN_ACCEPT.test(request.headers.get('accept') ?? '')
+      ) {
+        const markdown = await deps.fetchAsset(`${base}.md`, method);
         if (markdown.ok) {
-          const text = await markdown.text();
-          return withCommonHeaders(
-            new Response(method === 'HEAD' ? null : text, { status: 200 }),
-            url,
-            {
-              'Content-Type': 'text/markdown; charset=utf-8',
-              'X-Markdown-Tokens': String(countWords(text)),
-              'Cache-Control': CACHE.page,
-            },
-          );
+          return withCommonHeaders(markdown, url, {
+            'Content-Type': 'text/markdown; charset=utf-8',
+            'X-Markdown-Tokens': String(route.markdownTokens),
+            'Cache-Control': CACHE.page,
+          });
         }
       }
 
-      const page = await deps.fetchAsset(
-        `${fileBaseFromRoute(path)}.html`,
-        method,
-      );
+      const page = await deps.fetchAsset(`${base}.html`, method);
       if (!page.ok) {
         return notFound(url, method);
       }

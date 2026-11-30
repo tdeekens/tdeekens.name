@@ -15,6 +15,7 @@ import { ASK_ABOUT_ME_CONFIG } from '@lib/ask-about-me/config';
 import type { CvContext } from '@lib/ask-about-me/context';
 
 import context from './generated/context.json';
+import routes from './generated/routes.json';
 import { createHandler } from './handler';
 import { createLog } from './log';
 import { createModel } from './model';
@@ -69,6 +70,7 @@ function createLimiter(): AsyncRateLimiter {
 
 const handle = createHandler({
   fetchAsset: createStaticFetch(staticOrigin, log),
+  routes,
   isNoIndex: (url) => noIndexHosts.has(url.hostname),
   waitUntil: (promise) => Bunny.v1.waitUntil(promise),
   ask: {

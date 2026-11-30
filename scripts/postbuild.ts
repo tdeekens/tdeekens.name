@@ -5,6 +5,7 @@
  *
  * - `dist/<page>.md` for every page (served for `Accept: text/markdown`)
  * - `edge/generated/context.json` (the ask-about-me context)
+ * - `edge/generated/routes.json` (pages and markdown token counts)
  * - `dist/sitemap.xml`, `dist/robots.txt`, `dist/blogroll.xml`
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,7 +22,7 @@ import {
 import { blogroll } from '../lib/blogroll';
 import { buildBlogrollRss } from '../lib/blogroll-rss';
 import { getAllPosts, type TPost } from '../lib/posts';
-import { routeFromFile } from '../lib/route';
+import { routeFromFile, type TRouteManifest } from '../lib/route';
 import { SITE_URL } from '../lib/site';
 
 const DIST = 'dist';
@@ -73,6 +74,19 @@ function writeContext(markdownByRoute: Map<string, string>, posts: TPost[]) {
   return context;
 }
 
+/** Rough token estimate sent as `X-Markdown-Tokens`. */
+const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
+
+function writeRoutes(markdownByRoute: Map<string, string>) {
+  const routes: TRouteManifest = Object.fromEntries(
+    [...markdownByRoute].map(([route, markdown]) => [
+      route,
+      { markdownTokens: countWords(markdown) },
+    ]),
+  );
+  writeFileSync('edge/generated/routes.json', JSON.stringify(routes) + '\n');
+}
+
 function writeSitemap(routes: string[], posts: TPost[]) {
   const postsByRoute = new Map(
     posts.map((post) => [`/posts/${post.slug}`, post]),
@@ -119,6 +133,7 @@ function main() {
   const posts = getAllPosts();
   const markdownByRoute = writeMarkdown(pages);
   const context = writeContext(markdownByRoute, posts);
+  writeRoutes(markdownByRoute);
   const sitemapUrls = writeSitemap([...markdownByRoute.keys()], posts);
   writeRobots();
   writeFileSync(
