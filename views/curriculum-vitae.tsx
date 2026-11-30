@@ -1030,31 +1030,31 @@ const CurriculumVitae = (props: TCurriculumVitaeProps) => (
               </InternalLink>
             </List.Item>
             <List.Item>
-              <ExternalLink href="https://techblog.commercetools.com/veni-vidi-vici-my-journey-into-mastering-remote-working-79131ec974d7">
+              <InternalLink href="/posts/veni-vidi-vici-my-journey-into-mastering-remote-working-79131ec974d7">
                 Veni, vidi, vici: my journey into mastering remote working
-              </ExternalLink>
+              </InternalLink>
             </List.Item>
             <List.Item>
-              <ExternalLink href="https://techblog.commercetools.com/five-practical-tips-when-using-react-hooks-in-production-990a79745229">
+              <InternalLink href="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229">
                 👩🏻 Five practical tips when using React hooks in production
-              </ExternalLink>
+              </InternalLink>
             </List.Item>
             <List.Item>
-              <ExternalLink href="https://techblog.commercetools.com/render-props-apollo-and-formik-build-and-compose-forms-in-react-with-ease-f79a594be239">
+              <InternalLink href="/posts/render-props-apollo-and-formik-build-and-compose-forms-in-react-with-ease-f79a594be239">
                 👩🏻‍🍳 Render Props, Apollo and Formik: build and compose forms in
                 React with ease 🏄🏾‍
-              </ExternalLink>
+              </InternalLink>
             </List.Item>
             <List.Item>
-              <ExternalLink href="https://techblog.commercetools.com/seven-patterns-by-example-the-many-ways-to-type-radio-in-react-bfe14322bb6f">
+              <InternalLink href="/posts/seven-patterns-by-example-the-many-ways-to-type-radio-in-react-bfe14322bb6f">
                 Seven patterns by example: The many ways to
                 `type=&quot;radio&quot;` in React
-              </ExternalLink>
+              </InternalLink>
             </List.Item>
             <List.Item>
-              <ExternalLink href="https://techblog.commercetools.com/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9">
+              <InternalLink href="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9">
                 Embracing real-time feature toggling in your React application
-              </ExternalLink>
+              </InternalLink>
             </List.Item>
             <List.Item>
               <ExternalLink href="https://slides.com/tdeekens/css-with-a-hash#/">
