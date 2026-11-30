@@ -1,0 +1,30 @@
+---
+import AskAboutMeShell from '@components/ask-about-me-shell';
+import type { AskVariant } from '@lib/ask-about-me/variants';
+
+type Props = { variant: AskVariant };
+
+/**
+ * The ask-about-me box as static HTML: the same shell the chat renders, so
+ * the hand-over is invisible. `lib/ask-about-me-loader.ts` loads React and
+ * the chat only once a visitor focuses, types or picks a suggestion.
+ */
+const { variant } = Astro.props;
+const noop = () => undefined;
+---
+
+<div data-ask-about-me data-variant={variant}>
+  <AskAboutMeShell
+    variant={variant}
+    input=""
+    isBusy={false}
+    showSuggestions
+    onInputChange={noop}
+    onSubmit={noop}
+  />
+</div>
+<script>
+  import { initAskAboutMe } from '@lib/ask-about-me-loader';
+
+  initAskAboutMe();
+</script>

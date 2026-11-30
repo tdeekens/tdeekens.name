@@ -20,6 +20,8 @@ export type AiEnv = {
   AI_AUTH?: string;
 };
 
+const ANTHROPIC_BASE_URL = 'https://api.anthropic.com/v1';
+
 export class AiConfigError extends Error {}
 
 /** Resolves the model from env so switching gateways is config, not code. */
@@ -43,6 +45,8 @@ export function createModel(env: AiEnv): LanguageModel {
     ...(env.AI_AUTH === 'bearer'
       ? { authToken: env.AI_API_KEY }
       : { apiKey: env.AI_API_KEY }),
-    ...(env.AI_BASE_URL ? { baseURL: env.AI_BASE_URL } : {}),
+    // Explicit, so the SDK never falls back to ANTHROPIC_BASE_URL from the
+    // host environment: the model depends only on the AI_* settings.
+    baseURL: env.AI_BASE_URL ?? ANTHROPIC_BASE_URL,
   })(env.AI_MODEL);
 }

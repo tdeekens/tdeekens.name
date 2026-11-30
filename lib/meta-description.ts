@@ -1,3 +1,5 @@
+import { truncate } from './truncate';
+
 /** Search engines show roughly 155–160 characters of a meta description. */
 export const META_DESCRIPTION_MAX_CHARS = 155;
 
@@ -21,12 +23,4 @@ const toPlainText = (markdown: string): string =>
 export const excerptForMetaDescription = (
   markdown: string,
   maxChars: number = META_DESCRIPTION_MAX_CHARS,
-): string => {
-  const text = toPlainText(markdown);
-  if (text.length <= maxChars) {
-    return text;
-  }
-  const cut = text.slice(0, maxChars - 1);
-  const lastSpace = cut.lastIndexOf(' ');
-  return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd() + '…';
-};
+): string => truncate(toPlainText(markdown), maxChars, ' ');

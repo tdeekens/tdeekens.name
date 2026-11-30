@@ -1,5 +1,5 @@
 ---
-import AskAboutMe from '@components/ask-about-me-lazy';
+import AskAboutMe from '@components/ask-about-me-placeholder.astro';
 import Home from '@views/index';
 import { getCollection } from 'astro:content';
 
@@ -12,6 +12,6 @@ const posts = (await getCollection('posts', (post) => !post.data.draft))
 
 <Base>
   <Home posts={posts}>
-    <AskAboutMe slot="ask" client:load variant="general" />
+    <AskAboutMe slot="ask" variant="general" />
   </Home>
 </Base>

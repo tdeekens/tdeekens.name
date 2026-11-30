@@ -4,13 +4,14 @@
  * pages last, so a new page never references an asset that is not there yet.
  * Old files are kept: cached pages may still point at previous asset hashes.
  * Files whose SHA-256 matches the stored checksum are skipped, so a deploy
- * only sends what changed. Writes `changed=true|false` to `GITHUB_OUTPUT`.
+ * only sends what changed. The keys that changed go to
+ * `dist-edge/storage-changes.json` for `scripts/purge-cdn.ts`.
  *
  * Env: BUNNY_STORAGE_ZONE, BUNNY_STORAGE_PASSWORD,
  *      BUNNY_STORAGE_HOST (default storage.bunnycdn.com, i.e. Frankfurt)
  */
 import { createHash } from 'node:crypto';
-import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
 import { readEnv, requireEnv } from '../lib/env';
@@ -65,8 +66,10 @@ async function listStored(dir: string): Promise<Map<string, string>> {
   );
 }
 
-/** Local files whose content differs from storage (or is not there yet). */
-async function changedFiles(files: string[]): Promise<string[]> {
+/** Local files whose content differs from storage, split by whether stored. */
+async function changedFiles(
+  files: string[],
+): Promise<{ modified: string[]; added: string[] }> {
   const dirs = [...new Set(files.map((file) => dirname(keyOf(file))))];
   const stored = new Map<string, string>();
   for (const listing of await Promise.all(
@@ -76,7 +79,13 @@ async function changedFiles(files: string[]): Promise<string[]> {
       stored.set(key, checksum);
     }
   }
-  return files.filter((file) => stored.get(keyOf(file)) !== sha256(file));
+  const changed = files.filter(
+    (file) => stored.get(keyOf(file)) !== sha256(file),
+  );
+  return {
+    modified: changed.filter((file) => stored.has(keyOf(file))),
+    added: changed.filter((file) => !stored.has(keyOf(file))),
+  };
 }
 
 async function upload(file: string) {
@@ -106,7 +115,8 @@ async function uploadAll(files: string[]) {
 
 async function main() {
   const files = listFiles(DIST);
-  const changed = await changedFiles(files);
+  const { modified, added } = await changedFiles(files);
+  const changed = [...modified, ...added];
   const assets = changed.filter((file) => rank(file) === 0);
   const pages = changed.filter((file) => rank(file) === 1);
   await uploadAll(assets);
@@ -114,10 +124,10 @@ async function main() {
   console.error(
     `deploy-storage: ${assets.length} assets + ${pages.length} pages → ${zone} (${files.length - changed.length} unchanged)`,
   );
-  const output = readEnv('GITHUB_OUTPUT');
-  if (output) {
-    appendFileSync(output, `changed=${changed.length > 0}\n`);
-  }
+  writeFileSync(
+    'dist-edge/storage-changes.json',
+    JSON.stringify({ modified: modified.map(keyOf), added: added.map(keyOf) }),
+  );
 }
 
 main().catch((error: unknown) => {
