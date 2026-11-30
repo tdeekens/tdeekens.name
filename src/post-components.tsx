@@ -11,12 +11,15 @@ type TPostImageProps = {
   align?: TPostImageAlign;
 };
 
-// Content images are centered and large; small badges stay at their size.
+// Content images are centered and large; badges stay at their size. Left and
+// right images are stacked and centered on small screens, floated beside the
+// text from `sm`.
 const postImageClasses: Record<TPostImageAlign, string> = {
   badge: 'mx-auto my-6 block h-auto max-w-[280px]',
   center: 'mx-auto my-6 block h-auto w-full max-w-[680px]',
-  left: 'mx-auto my-6 block h-auto w-full max-w-[680px]',
-  right: 'mx-auto my-6 block h-auto w-full max-w-[680px]',
+  left: 'mx-auto my-4 block h-auto max-w-[280px] sm:float-left sm:mx-0 sm:mb-4 sm:mr-6 sm:max-w-[260px]',
+  right:
+    'mx-auto my-4 block h-auto max-w-[280px] sm:float-right sm:mx-0 sm:mb-4 sm:ml-6 sm:max-w-[260px]',
 };
 
 /** Image in a post, aligned beside the text with `align="left" | "right"`. */
