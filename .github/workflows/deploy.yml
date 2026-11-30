@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       full_purge:
-        description: Purge both pull zones entirely (e.g. after changing cache headers)
+        description: Purge both pull zones (e.g. after changing cache headers)
         type: boolean
         default: false
 
@@ -50,7 +50,7 @@ jobs:
           BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
           BUNNY_SCRIPT_ID: ${{ vars.BUNNY_SCRIPT_ID }}
 
-      # Purges only what changed, keeping _astro/* cached (scripts/purge-cdn.ts).
+      # Purges only what changed, keeping _astro/* cached (purge-cdn.ts).
       # Without BUNNY_STATIC_HOST it purges the whole static zone.
       - name: Purge CDN caches
         run: pnpm tsx scripts/purge-cdn.ts
