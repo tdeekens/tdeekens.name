@@ -10,7 +10,11 @@ import { handleAsk, type AskDeps } from './ask-about-me';
 export type HandlerDeps = {
   /** Fetches a built file, e.g. `/bookshelf.html`, from storage. */
   fetchAsset: (path: string, method: 'GET' | 'HEAD') => Promise<Response>;
-  /** Pages of this build; anything else is a 404 without a storage request. */
+  /**
+   * Pages of this build with their markdown token counts. Markdown is only
+   * served for listed pages; unlisted ones still get one `.html` lookup, so a
+   * page uploaded before the edge script that lists it is not a 404.
+   */
   routes: TRouteManifest;
   ask: AskDeps;
   /** True for hosts that must not be indexed, e.g. the `*.b-cdn.net` one. */
@@ -136,13 +140,10 @@ export function createHandler(deps: HandlerDeps) {
 
     if (!hasExtension(path)) {
       const route = deps.routes[path];
-      if (!route) {
-        return notFound(url, method);
-      }
       const base = fileBaseFromRoute(path);
 
       if (
-        route.markdownTokens !== undefined &&
+        route?.markdownTokens !== undefined &&
         MARKDOWN_ACCEPT.test(request.headers.get('accept') ?? '')
       ) {
         const markdown = await deps.fetchAsset(`${base}.md`, method);
