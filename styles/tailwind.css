@@ -90,6 +90,22 @@
   }
 }
 
+/*
+ * Code blocks: Shiki writes `--shiki-light*` / `--shiki-dark*` variables
+ * (see `shikiConfig.defaultColor: false`); the active theme picks which apply.
+ */
+.code-block,
+.code-block span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+
+:root[data-theme='dark'] .code-block,
+:root[data-theme='dark'] .code-block span {
+  color: var(--shiki-dark);
+  background-color: var(--shiki-dark-bg);
+}
+
 /* Neither page control works without JS; the init script sets data-theme. */
 :root:not([data-theme]) [data-page-controls] {
   display: none;
