@@ -1,5 +1,5 @@
 ---
-import AskAboutMe from '@components/ask-about-me-lazy';
+import AskAboutMe from '@components/ask-about-me-placeholder.astro';
 import TableOfContents from '@components/table-of-contents';
 import CurriculumVitae from '@views/curriculum-vitae';
 
@@ -9,6 +9,6 @@ import Base from '../layouts/base.astro';
 <Base>
   <CurriculumVitae>
     <TableOfContents slot="toc" client:idle />
-    <AskAboutMe slot="ask" client:load variant="cv" />
+    <AskAboutMe slot="ask" variant="cv" />
   </CurriculumVitae>
 </Base>
