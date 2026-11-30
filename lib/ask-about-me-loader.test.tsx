@@ -19,9 +19,10 @@ vi.doMock('@ai-sdk/react', () => ({ useChat }));
 
 const { initAskAboutMe } = await import('./ask-about-me-loader');
 
+const noop = () => undefined;
+
 /** The placeholder as `ask-about-me-placeholder.astro` renders it. */
 function renderPlaceholder(variant: AskVariant) {
-  const noop = () => undefined;
   document.body.innerHTML = `<div data-ask-about-me data-variant="${variant}">${renderToStaticMarkup(
     <AskAboutMeShell
       variant={variant}

@@ -33,6 +33,7 @@ export const createLog = (base: LogFields = {}): Log => {
     } else if (level === 'warn') {
       console.warn(line);
     } else {
+      // oxlint-disable-next-line no-console -- info and debug lines go to stdout by design
       console.log(line);
     }
   };

@@ -109,7 +109,7 @@ async function snapshot(baseUrl: string): Promise<TSnapshot> {
   const sitemap = await (await fetch(new URL('/sitemap.xml', baseUrl))).text();
   const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
     .map((match) => toPath(match[1], baseUrl))
-    .sort();
+    .toSorted();
   const robotsTxt = await (await fetch(new URL('/robots.txt', baseUrl))).text();
   const blogroll = await (
     await fetch(new URL('/blogroll.xml', baseUrl))
