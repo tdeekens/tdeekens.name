@@ -15,5 +15,10 @@ import Base from '../layouts/base.astro';
     title="Tobias Deekens - Blogroll"
     href="/blogroll.xml"
   />
-  <Blogroll client:idle />
+  <Blogroll />
+  <script>
+    import { initBlogroll } from '@lib/blogroll-page';
+
+    initBlogroll();
+  </script>
 </Base>

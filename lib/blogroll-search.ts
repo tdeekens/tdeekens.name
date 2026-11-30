@@ -3,6 +3,7 @@ import type { TBlogrollEntry } from '@lib/blogroll';
 /**
  * Pure search/filter logic for the blogroll. Everything runs in the browser:
  * ~300 entries filter in well under a millisecond, so there is no index.
+ * Entries are `TSearchable`, so the page can filter its rendered DOM.
  */
 
 /** DOM id of the search field; the `/` shortcut focuses it. */
@@ -30,39 +31,30 @@ export function tokenize(query: string): string[] {
   return normalize(query).split(/\s+/).filter(Boolean);
 }
 
-const haystacks = new WeakMap<TBlogrollEntry, string>();
+/** What search and tag filters look at: built from data or from the DOM. */
+export type TSearchable = { haystack: string; tags: string[] };
 
-function haystackOf(entry: TBlogrollEntry): string {
-  let haystack = haystacks.get(entry);
-  if (haystack === undefined) {
-    haystack = normalize(`${entry.title} ${entry.author} ${entry.teaser}`);
-    haystacks.set(entry, haystack);
-  }
-  return haystack;
-}
+/** Title, author and teaser, normalized for matching. */
+export const toSearchable = (entry: TBlogrollEntry): TSearchable => ({
+  haystack: normalize(`${entry.title} ${entry.author} ${entry.teaser}`),
+  tags: entry.tags ?? [],
+});
 
 /** Every token must appear in title, author or teaser, in any order. */
-function matchesQuery(entry: TBlogrollEntry, tokens: string[]): boolean {
-  if (tokens.length === 0) {
-    return true;
-  }
-  const haystack = haystackOf(entry);
-  return tokens.every((token) => haystack.includes(token));
+function matchesQuery(entry: TSearchable, tokens: string[]): boolean {
+  return tokens.every((token) => entry.haystack.includes(token));
 }
 
 /** Selected tags combine with OR; an empty selection matches everything. */
-function matchesTags(entry: TBlogrollEntry, tags: string[]): boolean {
-  if (tags.length === 0) {
-    return true;
-  }
-  return tags.some((tag) => entry.tags?.includes(tag) ?? false);
+function matchesTags(entry: TSearchable, tags: string[]): boolean {
+  return tags.length === 0 || tags.some((tag) => entry.tags.includes(tag));
 }
 
 /** Keeps the original (newest-first) order; no relevance ranking. */
-export function filterEntries(
-  entries: TBlogrollEntry[],
+export function filterEntries<TEntry extends TSearchable>(
+  entries: TEntry[],
   filters: TBlogrollFilters,
-): TBlogrollEntry[] {
+): TEntry[] {
   const tokens = tokenize(filters.query);
   return entries.filter(
     (entry) => matchesQuery(entry, tokens) && matchesTags(entry, filters.tags),
@@ -70,7 +62,7 @@ export function filterEntries(
 }
 
 /** All tags, ordered by how many entries use them (most first), then name. */
-export function getTagOrder(entries: TBlogrollEntry[]): string[] {
+export function getTagOrder(entries: { tags?: string[] }[]): string[] {
   const counts = new Map<string, number>();
   for (const entry of entries) {
     for (const tag of entry.tags ?? []) {
@@ -90,7 +82,7 @@ export function getTagOrder(entries: TBlogrollEntry[]): string[] {
  * give me", which stays meaningful with OR semantics.
  */
 export function countTags(
-  entries: TBlogrollEntry[],
+  entries: TSearchable[],
   query: string,
   tagOrder: string[],
 ): Record<string, number> {
@@ -102,7 +94,7 @@ export function countTags(
     if (!matchesQuery(entry, tokens)) {
       continue;
     }
-    for (const tag of entry.tags ?? []) {
+    for (const tag of entry.tags) {
       if (tag in counts) {
         counts[tag] += 1;
       }
