@@ -13,7 +13,6 @@ import {
 const { default: Blogroll } = await import('@views/blogroll');
 const { blogroll } = await import('@lib/blogroll');
 const { useShortcuts } = await import('@lib/use-shortcuts');
-const { readUrlQuery } = await import('@lib/use-blogroll-filters');
 
 function WithShortcuts() {
   useShortcuts('/blogroll', () => {});
@@ -30,12 +29,12 @@ const tagButton = (tag: string) =>
   within(tagBar()).getByRole('button', {
     name: (name) => name.split(' ')[0] === tag,
   });
-/** Query of the last in-place URL update, e.g. `{ q: 'agent' }`. */
+/** Search string of the last in-place URL update, e.g. `?q=agent`. */
 const lastReplace = () => {
   const url = replaceState.mock.calls.at(-1)?.[2];
   return url === undefined || url === null
     ? undefined
-    : readUrlQuery(new URL(String(url), 'http://localhost').search);
+    : new URL(String(url), 'http://localhost').search;
 };
 const setup = () =>
   userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
@@ -76,7 +75,7 @@ describe('Blogroll search', () => {
     expect(replaceState).not.toHaveBeenCalled();
 
     await settle();
-    expect(lastReplace()).toEqual({ q: 'agent' });
+    expect(lastReplace()).toBe('?q=agent');
     expect(screen.getByRole('status')).toHaveTextContent(
       `Showing ${expected} of ${blogroll.length} posts`,
     );
@@ -100,7 +99,7 @@ describe('Blogroll search', () => {
     expect(articles()).toHaveLength(either.length);
 
     await settle();
-    expect(lastReplace()).toEqual({ tag: ['frontend', 'career'] });
+    expect(lastReplace()).toBe('?tag=frontend&tag=career');
   });
 
   it('shows per-tag counts that follow the search text', async () => {

@@ -150,36 +150,38 @@ describe('hasActiveFilters', () => {
   });
 });
 
+const params = (search: string) => new URLSearchParams(search);
+
 describe('parseFilters', () => {
   it('reads q and repeated tags', () => {
     expect(
-      parseFilters({ q: 'agents', tag: ['ai', 'leadership'] }, tagOrder),
+      parseFilters(params('q=agents&tag=ai&tag=leadership'), tagOrder),
     ).toEqual({ query: 'agents', tags: ['leadership', 'ai'] });
   });
 
   it('accepts a single tag string', () => {
-    expect(parseFilters({ tag: 'ai' }, tagOrder).tags).toEqual(['ai']);
+    expect(parseFilters(params('tag=ai'), tagOrder).tags).toEqual(['ai']);
   });
 
   it('drops unknown and duplicate tags and ignores case', () => {
     expect(
-      parseFilters({ tag: ['AI', 'ai', 'foo', ' Career '] }, tagOrder).tags,
+      parseFilters(params('tag=AI&tag=ai&tag=foo&tag=+Career+'), tagOrder).tags,
     ).toEqual(['ai', 'career']);
   });
 
   it('treats a blank q as no search and uses the first of several', () => {
-    expect(parseFilters({ q: '   ' }, tagOrder).query).toBe('');
-    expect(parseFilters({ q: ['one', 'two'] }, tagOrder).query).toBe('one');
-    expect(parseFilters({}, tagOrder)).toEqual({ query: '', tags: [] });
+    expect(parseFilters(params('q=+++'), tagOrder).query).toBe('');
+    expect(parseFilters(params('q=one&q=two'), tagOrder).query).toBe('one');
+    expect(parseFilters(params(''), tagOrder)).toEqual({ query: '', tags: [] });
   });
 });
 
 describe('serializeFilters', () => {
   it('omits empty values and round-trips with parseFilters', () => {
-    expect(serializeFilters({ query: '  ', tags: [] })).toEqual({});
+    expect(serializeFilters({ query: '  ', tags: [] }).toString()).toBe('');
     const filters = { query: 'agents', tags: ['ai', 'career'] };
-    const urlQuery = serializeFilters(filters);
-    expect(urlQuery).toEqual({ q: 'agents', tag: ['ai', 'career'] });
-    expect(parseFilters(urlQuery, tagOrder)).toEqual(filters);
+    const serialized = serializeFilters(filters);
+    expect(serialized.toString()).toBe('q=agents&tag=ai&tag=career');
+    expect(parseFilters(serialized, tagOrder)).toEqual(filters);
   });
 });

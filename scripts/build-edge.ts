@@ -5,14 +5,11 @@
  * from `scripts/postbuild.ts`.
  */
 import { statSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 
 import { build } from 'esbuild';
 
 const entry = process.argv[2] ?? 'edge/bunny.ts';
 const outfile = process.argv[3] ?? 'dist-edge/bunny.js';
-const root = (path: string) =>
-  fileURLToPath(new URL(`../${path}`, import.meta.url));
 
 async function main() {
   await build({
@@ -28,7 +25,6 @@ async function main() {
     external: ['node:*'],
     mainFields: ['module', 'main'],
     conditions: ['worker', 'browser', 'import', 'default'],
-    alias: { '@lib': root('lib') },
     legalComments: 'none',
     logLevel: 'warning',
   });

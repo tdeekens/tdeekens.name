@@ -7,14 +7,20 @@
  */
 import { readFileSync } from 'node:fs';
 
+import { readEnv, requireEnv } from '../lib/env';
+
 const API = 'https://api.bunny.net/compute/script';
 const file = process.argv[2] ?? 'dist-edge/bunny.js';
+const { BUNNY_API_KEY, BUNNY_SCRIPT_ID } = requireEnv(
+  'BUNNY_API_KEY',
+  'BUNNY_SCRIPT_ID',
+);
 
 async function call(path: string, body: unknown) {
-  const response = await fetch(`${API}/${process.env.BUNNY_SCRIPT_ID}${path}`, {
+  const response = await fetch(`${API}/${BUNNY_SCRIPT_ID}${path}`, {
     method: 'POST',
     headers: {
-      AccessKey: process.env.BUNNY_API_KEY as string,
+      AccessKey: BUNNY_API_KEY,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(body),
@@ -25,18 +31,11 @@ async function call(path: string, body: unknown) {
 }
 
 async function main() {
-  if (!process.env.BUNNY_API_KEY || !process.env.BUNNY_SCRIPT_ID) {
-    throw new Error('BUNNY_API_KEY and BUNNY_SCRIPT_ID are required');
-  }
   await call('/code', { Code: readFileSync(file, 'utf8') });
   await call('/publish', {
-    Note: process.env.GITHUB_SHA
-      ? `commit ${process.env.GITHUB_SHA}`
-      : 'manual',
+    Note: readEnv('GITHUB_SHA') ? `commit ${readEnv('GITHUB_SHA')}` : 'manual',
   });
-  console.error(
-    `deploy-edge: published ${file} to script ${process.env.BUNNY_SCRIPT_ID}`,
-  );
+  console.error(`deploy-edge: published ${file} to script ${BUNNY_SCRIPT_ID}`);
 }
 
 main().catch((error: unknown) => {

@@ -3,7 +3,6 @@ import {
   parseFilters,
   serializeFilters,
   type TBlogrollFilters,
-  type TUrlQuery,
   toggleTag as toggleTagIn,
 } from '@lib/blogroll-search';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -15,31 +14,6 @@ const sameFilters = (a: TBlogrollFilters, b: TBlogrollFilters) =>
   a.query.trim() === b.query.trim() &&
   a.tags.length === b.tags.length &&
   a.tags.every((tag, i) => tag === b.tags[i]);
-
-/** `?q=a&tag=x&tag=y` → `{ q: 'a', tag: ['x', 'y'] }`. */
-export function readUrlQuery(search: string): TUrlQuery {
-  const params = new URLSearchParams(search);
-  const urlQuery: TUrlQuery = {};
-  for (const key of new Set(params.keys())) {
-    const values = params.getAll(key);
-    urlQuery[key] = values.length > 1 ? values : values[0];
-  }
-  return urlQuery;
-}
-
-/** The inverse of `readUrlQuery`, as a `?…` string (empty for no filters). */
-export function toSearch(urlQuery: TUrlQuery): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(urlQuery)) {
-    for (const item of Array.isArray(value) ? value : [value]) {
-      if (item !== undefined) {
-        params.append(key, item);
-      }
-    }
-  }
-  const search = params.toString();
-  return search ? `?${search}` : '';
-}
 
 /**
  * Filter state for the blogroll, mirrored in the URL (`?q=…&tag=…`).
@@ -64,7 +38,7 @@ export function useBlogrollFilters(tagOrder: string[]) {
     }
     hasReadUrl.current = true;
     const fromUrl = parseFilters(
-      readUrlQuery(window.location.search),
+      new URLSearchParams(window.location.search),
       tagOrder,
     );
     setFilters(fromUrl);
@@ -86,15 +60,14 @@ export function useBlogrollFilters(tagOrder: string[]) {
       return;
     }
     const current = parseFilters(
-      readUrlQuery(window.location.search),
+      new URLSearchParams(window.location.search),
       tagOrder,
     );
     if (sameFilters(settledFilters, current)) {
       return;
     }
-    const url = `${window.location.pathname}${toSearch(
-      serializeFilters(settledFilters),
-    )}${window.location.hash}`;
+    const search = serializeFilters(settledFilters).toString();
+    const url = `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`;
     window.history.replaceState(window.history.state, '', url);
   }, [settledFilters, tagOrder]);
 

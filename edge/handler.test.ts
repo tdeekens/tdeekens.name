@@ -30,7 +30,6 @@ const fetchAsset: HandlerDeps['fetchAsset'] = async (path, method) => {
 const context: CvContext = {
   combinedMarkdown: 'Tobias works at commercetools.',
   approxTokens: 8,
-  builtAt: 0,
 };
 
 type StreamPart =

@@ -13,8 +13,6 @@ export type TBlogrollFilters = {
   tags: string[];
 };
 
-export type TUrlQuery = Record<string, string | string[] | undefined>;
-
 export const EMPTY_FILTERS: TBlogrollFilters = { query: '', tags: [] };
 
 /** Lowercase and strip accents, so "Café" matches "cafe". */
@@ -132,24 +130,17 @@ export function hasActiveFilters(filters: TBlogrollFilters): boolean {
   return filters.query.trim() !== '' || filters.tags.length > 0;
 }
 
-const toArray = (value: string | string[] | undefined): string[] => {
-  if (value === undefined) {
-    return [];
-  }
-  return Array.isArray(value) ? value : [value];
-};
-
 /**
  * Reads `?q=…&tag=…&tag=…`. Unknown and duplicate tags are dropped, tag names
  * ignore case, and a blank `q` means no search.
  */
 export function parseFilters(
-  urlQuery: TUrlQuery,
+  params: URLSearchParams,
   tagOrder: string[],
 ): TBlogrollFilters {
-  const query = toArray(urlQuery.q)[0]?.trim() ?? '';
+  const query = params.get('q')?.trim() ?? '';
   const requested = new Set(
-    toArray(urlQuery.tag).map((tag) => tag.trim().toLowerCase()),
+    params.getAll('tag').map((tag) => tag.trim().toLowerCase()),
   );
   return {
     query,
@@ -158,14 +149,14 @@ export function parseFilters(
 }
 
 /** The inverse of `parseFilters`; omits empty values for clean URLs. */
-export function serializeFilters(filters: TBlogrollFilters): TUrlQuery {
-  const urlQuery: TUrlQuery = {};
+export function serializeFilters(filters: TBlogrollFilters): URLSearchParams {
+  const params = new URLSearchParams();
   const query = filters.query.trim();
   if (query) {
-    urlQuery.q = query;
+    params.set('q', query);
   }
-  if (filters.tags.length > 0) {
-    urlQuery.tag = filters.tags;
+  for (const tag of filters.tags) {
+    params.append('tag', tag);
   }
-  return urlQuery;
+  return params;
 }

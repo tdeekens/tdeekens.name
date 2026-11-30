@@ -1,6 +1,4 @@
-import { createInMemoryRateLimiter } from '@lib/ask-about-me/rate-limit';
-
-export type RateLimitResult = {
+type RateLimitResult = {
   allowed: boolean;
   remaining: number;
   resetAt: number;
@@ -11,12 +9,48 @@ export type AsyncRateLimiter = {
   check: (key: string) => Promise<RateLimitResult>;
 };
 
+const MAX_TRACKED_KEYS = 1000;
+
+/** Fixed-window limiter per edge instance; the fallback for a shared store. */
 export const inMemoryRateLimiter = (opts: {
   windowMs: number;
   maxRequests: number;
 }): AsyncRateLimiter => {
-  const limiter = createInMemoryRateLimiter(opts);
-  return { check: async (key) => limiter.check(key) };
+  const buckets = new Map<string, { count: number; windowStart: number }>();
+
+  const evictExpired = (now: number) => {
+    buckets.forEach((bucket, key) => {
+      if (now - bucket.windowStart >= opts.windowMs) {
+        buckets.delete(key);
+      }
+    });
+  };
+
+  return {
+    check: async (key) => {
+      const now = Date.now();
+      if (buckets.size >= MAX_TRACKED_KEYS) {
+        evictExpired(now);
+      }
+
+      const bucket = buckets.get(key);
+      if (!bucket || now - bucket.windowStart >= opts.windowMs) {
+        buckets.set(key, { count: 1, windowStart: now });
+        return {
+          allowed: true,
+          remaining: opts.maxRequests - 1,
+          resetAt: now + opts.windowMs,
+        };
+      }
+
+      bucket.count += 1;
+      return {
+        allowed: bucket.count <= opts.maxRequests,
+        remaining: Math.max(0, opts.maxRequests - bucket.count),
+        resetAt: bucket.windowStart + opts.windowMs,
+      };
+    },
+  };
 };
 
 /** Returns the first row of a parameterized statement, e.g. via Bunny Database. */

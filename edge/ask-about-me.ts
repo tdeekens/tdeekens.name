@@ -26,11 +26,7 @@ const json = (
   status: number,
   body: { error: AskErrorCode; message: string; retryAfterSeconds?: number },
   headers: Record<string, string> = {},
-) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers },
-  });
+) => Response.json(body, { status, headers });
 
 export type AskDeps = {
   context: CvContext;

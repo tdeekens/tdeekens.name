@@ -8,7 +8,6 @@ type THomeProps = {
   posts: {
     title: string;
     slug: string;
-    draft: boolean;
   }[];
   /** The ask-about-me island, rendered by Astro (named slot `ask`). */
   ask?: React.ReactNode;
@@ -164,16 +163,13 @@ const Home = (props: THomeProps) => (
 
       <section className="my-8">
         <Text.Headline as="h2">📝 Blog</Text.Headline>
-        {props.posts.map(
-          (post) =>
-            !post.draft && (
-              <Text.Paragraph key={post.slug}>
-                <InternalLink href={`/posts/${post.slug}`}>
-                  {post.title}
-                </InternalLink>
-              </Text.Paragraph>
-            ),
-        )}
+        {props.posts.map((post) => (
+          <Text.Paragraph key={post.slug}>
+            <InternalLink href={`/posts/${post.slug}`}>
+              {post.title}
+            </InternalLink>
+          </Text.Paragraph>
+        ))}
       </section>
 
       <section className="my-8">
