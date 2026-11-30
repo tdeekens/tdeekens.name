@@ -21,12 +21,9 @@ import {
 import { blogroll } from '../lib/blogroll';
 import { buildBlogrollRss } from '../lib/blogroll-rss';
 import { getAllPosts, type TPost } from '../lib/posts';
+import { SITE_URL } from '../lib/site';
 
 const DIST = 'dist';
-const SITE_URL = (process.env.SITE_URL || 'https://www.tdeekens.name').replace(
-  /\/$/,
-  '',
-);
 // Same rules the site used with accept-md on Vercel.
 const CLEAN_SELECTORS = [
   'nav',

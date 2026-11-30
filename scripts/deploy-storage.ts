@@ -10,13 +10,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+import { readEnv, requireEnv } from '../lib/env';
+
 const DIST = 'dist';
 const CONCURRENCY = 8;
 
-const zone = process.env.BUNNY_STORAGE_ZONE;
-const password = process.env.BUNNY_STORAGE_PASSWORD;
-// `||`, not `??`: GitHub passes an unset variable as an empty string.
-const host = process.env.BUNNY_STORAGE_HOST || 'storage.bunnycdn.com';
+const { BUNNY_STORAGE_ZONE: zone, BUNNY_STORAGE_PASSWORD: password } =
+  requireEnv('BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_PASSWORD');
+const host = readEnv('BUNNY_STORAGE_HOST', 'storage.bunnycdn.com');
 
 const listFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -34,7 +35,7 @@ async function upload(file: string) {
     {
       method: 'PUT',
       headers: {
-        AccessKey: password as string,
+        AccessKey: password,
         'Content-Type': 'application/octet-stream',
       },
       body: readFileSync(file),
@@ -56,11 +57,6 @@ async function uploadAll(files: string[]) {
 }
 
 async function main() {
-  if (!zone || !password) {
-    throw new Error(
-      'BUNNY_STORAGE_ZONE and BUNNY_STORAGE_PASSWORD are required',
-    );
-  }
   const files = listFiles(DIST);
   const assets = files.filter((file) => rank(file) === 0);
   const pages = files.filter((file) => rank(file) === 1);
