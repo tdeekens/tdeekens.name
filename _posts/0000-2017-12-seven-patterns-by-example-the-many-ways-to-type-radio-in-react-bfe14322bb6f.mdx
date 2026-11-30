@@ -16,16 +16,16 @@ Implementing these in React without wrapping them into a component is fairly str
 
 The example is implemented as a [controlled component](https://reactjs.org/docs/uncontrolled-components.html) which means nothing more than that the size data is handled by a React component rendering the `input` while the `input` has a change handler to notify our React component about changes. To solve the problem above we would render three of these `inputs` each with a different `value`. There are however already some downsides to this approach:
 
-- **Leaky abstraction:** `onChange` passes an `[event](https://reactjs.org/docs/events.html)` to `handleChange` from which we need to extract the `value` (from `event.target.value`)
+- **Leaky abstraction:** `onChange` passes an [`event`](https://reactjs.org/docs/events.html) to `handleChange` from which we need to extract the `value` (from `event.target.value`)
 - **Not DRY:** ensuring that `checked` is correctly set we have to repeat the comparison of `props` and the `value` on each input field itself which is error prone and might break easily
 - **Not accessible:** each `input` should be wrapped by a `label` or have an adjacent `label` with a `for` prop. This `label` should also be clickable for the user also triggering the `RadioOption`. This should abstracted away ensuring we always have a `label` and users of our `RadioOption` do not have to worry about it. It is worth mentioning that the same applied to `aria-roles`. However, these are are out of scope for this article.
-Lastly, the `input` likely needs some custom styling to fit into the corporate identity of the project. This can be achieved by one or more `className`s supported by for instance `[classnames](https://github.com/JedWatson/classnames)`. However, this will also be repetitive when using the `input` and when forgotten or changed leads to inconsistent UI. With all that in mind we can for instance imagine our `inputs` needing the following look:
+Lastly, the `input` likely needs some custom styling to fit into the corporate identity of the project. This can be achieved by one or more `className`s supported by for instance [`classnames`](https://github.com/JedWatson/classnames). However, this will also be repetitive when using the `input` and when forgotten or changed leads to inconsistent UI. With all that in mind we can for instance imagine our `inputs` needing the following look:
 
 With the requirements and problems being defined, lets finally jump into some code which will build up different proposed solutions.
 
 #### Solution 1: Defining RadioGroup and an options argument
 
-We can solve most of the goals stated above by defining a `RadioGroup` which receives an `options` argument. You would then use this argument to pass the complete configuration for all the `RadioGroups` as a complex data-structure. The options would be of type `array` and should contain a `value` and an `label` to distinguish between the visual representation and the actual value of each option. This method is quite widely used as for instance in `[react-select](https://github.com/JedWatson/react-select)` and would look as follows:
+We can solve most of the goals stated above by defining a `RadioGroup` which receives an `options` argument. You would then use this argument to pass the complete configuration for all the `RadioGroups` as a complex data-structure. The options would be of type `array` and should contain a `value` and an `label` to distinguish between the visual representation and the actual value of each option. This method is quite widely used as for instance in [`react-select`](https://github.com/JedWatson/react-select) and would look as follows:
 
 The responsibility of the `RadioGroup` is to render an `input` per passed option while computing and forwarding the provided `prop` to the `inputs`. Lets look how this solves our problems in more detail:
 
@@ -67,7 +67,7 @@ There are however some downsides with it:
 
 - **Prop-type validation** happens at element creation time to produce more useful errors. However, we `cloneElement` the `RadioOption` already implying that it has been created before. This results in the fact that we can not mark any of the compound props from `RadioOption` as `isRequired`
 - **Direct child**: means that each `RadioOption` has to be a direct child of `RadioGroup`. We can not have any wrapping components around a `RadioOption`.
-The latter might be a bit of an “artificial” problem and also a good constraint to consumers of our component. However, `[react-call-return](https://github.com/facebook/react/tree/master/packages/react-call-return)` plans to solve this problem. Allowing a more natural composition of components in future versions of React. Until then we can, if needed, resort to another solution.
+The latter might be a bit of an “artificial” problem and also a good constraint to consumers of our component. However, [`react-call-return`](https://github.com/facebook/react/tree/master/packages/react-call-return) plans to solve this problem. Allowing a more natural composition of components in future versions of React. Until then we can, if needed, resort to another solution.
 
 #### Solution 4: A shared `context` for RadioGroup and RadioOption
 
@@ -77,15 +77,15 @@ In this example `RadioGroup` functions as a [provider](https://www.robinwieruch.
 
 Using `context` also somewhat nicely solves our previously discovered problem with missing ability to perform rigorous prop-type checks with `isRequired` due to the `cloneElement` for compound components.
 
-It should also be noted that it is advised to abstract the usage of `context` in the attempt to guard against potential breaking changes in its API. We can do so by e.g. using [Higher Order Components](https://reactjs.org/docs/higher-order-components.html) (HoC) offered by `[recompose](https://github.com/acdlite/recompose)`. Using `[withContext](https://github.com/acdlite/recompose/blob/master/docs/API.md#withcontext)` in `RadioGroup` to define the `childContextTypes` and `getChildContext` and `[getContext](https://github.com/acdlite/recompose/blob/master/docs/API.md#getcontext)` in `RadioOption` would allow us to achieve just that.
+It should also be noted that it is advised to abstract the usage of `context` in the attempt to guard against potential breaking changes in its API. We can do so by e.g. using [Higher Order Components](https://reactjs.org/docs/higher-order-components.html) (HoC) offered by [`recompose`](https://github.com/acdlite/recompose). Using [`withContext`](https://github.com/acdlite/recompose/blob/master/docs/API.md#withcontext) in `RadioGroup` to define the `childContextTypes` and `getChildContext` and [`getContext`](https://github.com/acdlite/recompose/blob/master/docs/API.md#getcontext) in `RadioOption` would allow us to achieve just that.
 
-There is another major downside which is oftentimes forgotten when working with `context` in React. Whenever any of the intermediary components returns `false` from `shouldComponentUpdate` a change in any of the `context` values will not be propagated to the `RadioOptions`. Libraries such as `[flopflip](https://github.com/tdeekens/flopflip)` work around that constraint by using something like `[react-broadcast](https://github.com/ReactTraining/react-broadcast)` which essentially sets up an event broadcasting system through `context`.
+There is another major downside which is oftentimes forgotten when working with `context` in React. Whenever any of the intermediary components returns `false` from `shouldComponentUpdate` a change in any of the `context` values will not be propagated to the `RadioOptions`. Libraries such as [`flopflip`](https://github.com/tdeekens/flopflip) work around that constraint by using something like [`react-broadcast`](https://github.com/ReactTraining/react-broadcast) which essentially sets up an event broadcasting system through `context`.
 
 #### Solution 5: RadioGroup with Function as a Child (FaaC)
 
 Moving away from a controversial pattern, to allow for nesting, to a more “standard” way empowering this, we can explore the power of the [Function as a Child](https://medium.com/merrickchristensen/function-as-child-components-5f3920a9ace9) pattern in React. As a result `children` of `RadioGroup` would become a function receiving arguments for the `RadioOptions` such as `onChange`, `name` and the `value`. With this explanation the code would roughly look as follows:
 
-Apart from the attempt to be fancy and using `[React.Fragment](https://reactjs.org/docs/fragments.html)` this solution should show that we could use any other intermediary layout components between `RadioGroup` and `RadioOption`. We could also use a [render prop](https://cdb.reacttraining.com/use-a-render-prop-50de598f11ce) instead of `children` or offer both. A decision which is up to the team to decide upon. Anyhow, there are some slight downsides with this, as with any, approach namely:
+Apart from the attempt to be fancy and using [`React.Fragment`](https://reactjs.org/docs/fragments.html) this solution should show that we could use any other intermediary layout components between `RadioGroup` and `RadioOption`. We could also use a [render prop](https://cdb.reacttraining.com/use-a-render-prop-50de598f11ce) instead of `children` or offer both. A decision which is up to the team to decide upon. Anyhow, there are some slight downsides with this, as with any, approach namely:
 
 - Wiring up `RadioOptions` is left to the consumer of our component making the API a bit more noisy to work with
 - Without extracting `children` onto some instance variable it will be referentially different to `RadioGroup` during reconciliation triggering wasteful renders just as `options`
@@ -94,7 +94,7 @@ However, none of these stated problems are unsolvable which brings us to another
 
 #### Solution 6: RadioGroup with prop getters for RadioOption
 
-[Prop getters](https://blog.kentcdodds.com/how-to-give-rendering-control-to-users-with-prop-getters-549eaef76acf) are a pattern in React which recently gained prominence but theoretically was possible for longer. Its use and visibility increased significantly with the release of `[downshift](https://github.com/paypal/downshift)`. With it, we would pass down a prop getter from `RadioGroup` which would look like:
+[Prop getters](https://blog.kentcdodds.com/how-to-give-rendering-control-to-users-with-prop-getters-549eaef76acf) are a pattern in React which recently gained prominence but theoretically was possible for longer. Its use and visibility increased significantly with the release of [`downshift`](https://github.com/paypal/downshift). With it, we would pass down a prop getter from `RadioGroup` which would look like:
 
 The example shows how all props are passed through the FaaC of `RadioGroup` to `RadioOption` and are contained in a simple function when invoked returning the needed props for the `RadioOption`. This pattern quite significantly decreases the amount of manual wiring we had to carry out in the previous solution. Often the prop getter itself accepts additional arguments which influence its returned props. We could for instance pass in a related prop such as `className` which would look like `getOptionProps({ className: 'custom' })`.
 
@@ -104,7 +104,7 @@ This serves already as a quite concise and nice way to implement both `RadioGrou
 
 This might be the most rarely seen solution which might make it seem a bit exotic. We add a little twist to the previously mentioned compound component pattern by mixing it with the FaaC solution. This gives us a `RadioGroup` which passes down “patched” `RadioOptions` through its `children` prop. It would look something like:
 
-This gives us the ability to nest just as with our `context` and *FaaC* based solutions without imposing any of their stated problems. The pattern has been discussed [in a tweet](https://twitter.com/dferber90/status/935476667673440257) and is also used within an older version or `[react-radio-group](https://github.com/chenglou/react-radio-group/tree/9a992f3bbc1bffeb1dc993e42b0f4842ab299f42)`. It mixes both the *FaaC* and compound component patterns to an extend where the `RadioOption` is dynamically assembled in the `RadioGroup` for use in the `children` function only needing the `value`.
+This gives us the ability to nest just as with our `context` and *FaaC* based solutions without imposing any of their stated problems. The pattern has been discussed [in a tweet](https://twitter.com/dferber90/status/935476667673440257) and is also used within an older version or [`react-radio-group`](https://github.com/chenglou/react-radio-group/tree/9a992f3bbc1bffeb1dc993e42b0f4842ab299f42). It mixes both the *FaaC* and compound component patterns to an extend where the `RadioOption` is dynamically assembled in the `RadioGroup` for use in the `children` function only needing the `value`.
 
 #### Coming to an end
 

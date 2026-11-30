@@ -239,11 +239,11 @@ export const validate = values => {
 export default validate;
 ```
 
-There are many approaches as to what is returned by `validate`. The Formik documentation has more examples and itself even offers a `[validationSchema](https://github.com/jaredpalmer/formik#validationschema-schema----schema)`. Our validations are built to:
+There are many approaches as to what is returned by `validate`. The Formik documentation has more examples and itself even offers a [`validationSchema`](https://github.com/jaredpalmer/formik#validationschema-schema----schema). Our validations are built to:
 
 - Return an object with boolean flags per field: `{ required: true, duplicate: false }`
 - Not return error messages to be rendered: “Name is required”. Rather to rely on `react-intl` ‘s `<FormattedMessage>` in a field
-Lastly, `validate` is where a lot of Functional Programming sugar could be added such as a `[Validated](https://typelevel.org/cats/datatypes/validated.html)`-type. However, this would affect how `<ValidationError.Switch>` works which is why we settled for boolean flags for now.
+Lastly, `validate` is where a lot of Functional Programming sugar could be added such as a [`Validated`](https://typelevel.org/cats/datatypes/validated.html)-type. However, this would affect how `<ValidationError.Switch>` works which is why we settled for boolean flags for now.
 
 #### ⚙️ Conversions: responseToFormValues and formValuesToRequest
 
