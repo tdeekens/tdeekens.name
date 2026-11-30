@@ -6,11 +6,11 @@ draft: false
 
 *Originally published on the commercetools tech blog on 25 August 2017. Restored from the Internet Archive.*
 
-**Update:** *We released a *[*flopflip@5.0.0*](https://github.com/tdeekens/flopflip/releases/tag/%40flopflip%2Freact%405.0.3)* which brings a *`*SwitchFeature*`* component for multi-variate toggling, a rebranded *`*ToggleFeature*`*, flag selectors for *`*react-redux*`*, noticeable performance improvements and many helpful minor changes.*
+**Update:** *We released a [flopflip@5.0.0](https://github.com/tdeekens/flopflip/releases/tag/%40flopflip%2Freact%405.0.3) which brings a `SwitchFeature` component for multi-variate toggling, a rebranded `ToggleFeature`, flag selectors for `react-redux`, noticeable performance improvements and many helpful minor changes.*
 
-**Update:** *We released a *[*flopflip@3.0.0*](https://github.com/tdeekens/flopflip/releases/tag/%40flopflip%2Freact%403.0.0)* which brings custom adapters such as *[*localstorage*](https://github.com/tdeekens/flopflip/tree/master/packages/localstorage-adapter)*, *[*in memory*](https://github.com/tdeekens/flopflip/tree/master/packages/memory-adapter)*, *[*LaunchDarkly*](https://github.com/tdeekens/flopflip/tree/master/packages/launchdarkly-adapter)* or *[*split*](https://www.split.io/)*. You can also roll your own to integrate with another service or API. Configuration and examples are in our *[*readme*](https://github.com/tdeekens/flopflip)*.*
+**Update:** *We released a [flopflip@3.0.0](https://github.com/tdeekens/flopflip/releases/tag/%40flopflip%2Freact%403.0.0) which brings custom adapters such as [localstorage](https://github.com/tdeekens/flopflip/tree/master/packages/localstorage-adapter), [in memory](https://github.com/tdeekens/flopflip/tree/master/packages/memory-adapter), [LaunchDarkly](https://github.com/tdeekens/flopflip/tree/master/packages/launchdarkly-adapter) or [split](https://www.split.io/). You can also roll your own to integrate with another service or API. Configuration and examples are in our [readme](https://github.com/tdeekens/flopflip).*
 
-<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/01.gif" alt="Illustration from the original post" align="left" />
+<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/01.gif" alt="Illustration from the original post" align="center" />
 
 Toggling features within a code base is a technique to *influence the behaviour* of software without having to redeploy. It is often used in *conjunction with Continuous Delivery* enabling alternative branches for different user groups within the interface a web application. These branches should optimally be *triggered independently from the main code base*.
 
@@ -26,11 +26,11 @@ Often times feature toggling can be used to avoid long-living feature branches. 
 
 The state of a feature toggle can be bound to any context of a given user. Differentiations can be made for different clients, locations, staff, roles, or any type of user grouping. This allows a feature to be validated quicker and safer by controlling the impact of a features availability. For example, we can start making features available to a select group, allowing them to participate in testing and provide feedback, before sharing it with everyone else.
 
-<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/02.png" alt="Illustration from the original post" align="right" />
+<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/02.png" alt="Illustration from the original post" align="center" />
 
 ## Multivariate toggles and A/B testing
 
-<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/03.png" alt="Illustration from the original post" align="left" />
+<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/03.png" alt="Illustration from the original post" align="center" />
 
 A/B testing (bucket tests or split-run testing) is a controlled experiment with two (or also more) variants, referred to as A and B. The goal of A/B testing is to identify changes which maximise an aimed for outcome. This outcome can be any success metric such as conversion rate or general interaction with a feature. Feature toggles allow for this experimentation within the UI by having multiple variations (not just on or off) represented in a toggle. An example would be two variations of a signup form which are triggered by a multivariate toggle targeting different groups by e.g. location. The scope of the variation can differ from button colours to swapping an entire section of a page.
 
@@ -60,7 +60,7 @@ In addition, the `injectFeatureToggle` HoC also has a sibling component in `inje
 
 The integration of `flopflip` with the [js-client](https://github.com/launchdarkly/js-client) of [LaunchDarkly](https://launchdarkly.com/features/index.html) comes with the power of real-time updates of flag values within the frontend. As a result, merely turning off a feature or changing its targeting will automatically live-update any React components attached to it within a deployed and running application without refreshing the browser.
 
-<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/04.gif" alt="Illustration from the original post" align="right" />
+<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/04.gif" alt="Illustration from the original post" align="center" />
 
 Lastly, `flopflip` offers a non-Redux integration in [flopflip/react-broadcast](https://www.npmjs.com/package/@flopflip/react-broadcast) with the same API and components. Switching between both is nothing more than changing imports from `flopflip/react-redux` to `flopflip/react-broadcast` .
 
@@ -76,7 +76,7 @@ As feature flags are often integrated through another independent system, either
 
 Finally, using feature toggles should not be used as an excuse to develop big features behind them. Trading a long living branch for a long living feature toggle will likely not provide as much customer value as possible. Toggled features should still be split into small and independent parts, some of which might not need toggling and can provide customer value alone. Generally, small bits can be iterated more easily upon with little assumptions being made beforehand. Customer feedback can then drive further improvements and the cost of failure remains low until the feature has been collaboratively developed and the toggle is removed. This feedback focussed culture needs to be established and cultivated among all parties involved and time for iteration needs to be reserved and communicated.
 
-<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/05.png" alt="Illustration from the original post" align="left" />
+<PostImage src="/posts/embracing-real-time-feature-toggling-in-your-react-application-a5e6052716a9/05.png" alt="Illustration from the original post" align="center" />
 
 ## Summary and conclusion
 
