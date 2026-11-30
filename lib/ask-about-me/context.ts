@@ -1,3 +1,5 @@
+import { pageFor } from '@lib/pages';
+
 import { ASK_ABOUT_ME_CONFIG, type SourcePath } from './config';
 
 export type CvContext = {
@@ -11,18 +13,8 @@ export type ContextSource = {
   markdown: string;
 };
 
-export const titleFromPath = (path: SourcePath): string => {
-  if (path === '/curriculum-vitae') {
-    return 'Curriculum vitae';
-  }
-  if (path === '/bookshelf') {
-    return 'Bookshelf';
-  }
-  if (path === '/blogroll') {
-    return 'Blogroll';
-  }
-  return path.replace('/posts/', 'Post: ');
-};
+export const titleFromPath = (path: SourcePath): string =>
+  pageFor(path)?.label ?? path.replace('/posts/', 'Post: ');
 
 const trimToParagraph = (markdown: string, maxChars: number): string => {
   const trimmed = markdown.trim();
@@ -34,18 +26,27 @@ const trimToParagraph = (markdown: string, maxChars: number): string => {
   return (lastBreak > 0 ? cut.slice(0, lastBreak) : cut).trimEnd() + '…';
 };
 
-/** Published posts as excerpts, e.g. from `getAllPosts()` without drafts. */
+/**
+ * Post excerpts from the rendered pages' markdown, keyed by route: the title
+ * is the first `# ` heading and the excerpt starts below it, so breadcrumbs
+ * and MDX syntax never reach the context.
+ */
 export const postSources = (
-  posts: { slug: string; title?: string; content: string }[],
+  markdownByRoute: Map<string, string>,
 ): ContextSource[] =>
-  posts.map((post) => ({
-    path: `/posts/${post.slug}` as const,
-    title: post.title ?? post.slug,
-    markdown: trimToParagraph(
-      post.content,
-      ASK_ABOUT_ME_CONFIG.postExcerptChars,
-    ),
-  }));
+  [...markdownByRoute]
+    .filter(([route]) => route.startsWith('/posts/'))
+    .map(([route, markdown]) => {
+      const heading = /^# (.+)$/m.exec(markdown);
+      const body = heading
+        ? markdown.slice(heading.index + heading[0].length)
+        : markdown;
+      return {
+        path: route as `/posts/${string}`,
+        title: heading?.[1].trim() ?? route,
+        markdown: trimToParagraph(body, ASK_ABOUT_ME_CONFIG.postExcerptChars),
+      };
+    });
 
 const combineSources = (sources: ContextSource[]): string =>
   sources
