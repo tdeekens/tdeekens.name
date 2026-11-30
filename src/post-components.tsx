@@ -41,5 +41,12 @@ export const postComponents = {
   p: (props: TParagraphProps) => <Text.Paragraph {...props} />,
   ul: (props: TUnorderedProps) => <List.Unordered {...props} />,
   ol: (props: TOrderedProps) => <List.Ordered {...props} />,
+  // Fenced code, highlighted by Shiki; Astro sets the colours inline.
+  pre: (props: React.HTMLAttributes<HTMLPreElement>) => (
+    <pre
+      {...props}
+      className={`${props.className ?? ''} my-6 p-4 font-mono text-sm leading-relaxed rounded-md`.trim()}
+    />
+  ),
   PostImage,
 };
