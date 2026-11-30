@@ -39,6 +39,7 @@ const description =
   description={description}
   ogType="article"
   indexable={!post.data.draft}
+  ogImage={`/og/${post.id}.png`}
 >
   {/* Lets postbuild keep drafts out of the chat context. */}
   {post.data.draft && <meta slot="head" name="draft" content="true" />}
