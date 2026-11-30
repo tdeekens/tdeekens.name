@@ -1,3 +1,5 @@
+import { fileBaseFromRoute } from '@lib/route';
+
 import { handleAsk, type AskDeps } from './ask-about-me';
 
 /**
@@ -32,9 +34,6 @@ const CACHE = {
 } as const;
 
 const hasExtension = (path: string) => /\/[^/]*\.[^/]+$/.test(path);
-
-/** `/` → `/index`, `/bookshelf` → `/bookshelf`. */
-const pageBase = (path: string) => (path === '/' ? '/index' : path);
 
 const redirect = (location: string, status: number) =>
   new Response(null, { status, headers: { Location: location } });
@@ -137,7 +136,10 @@ export function createHandler(deps: HandlerDeps) {
 
     if (!hasExtension(path)) {
       if (MARKDOWN_ACCEPT.test(request.headers.get('accept') ?? '')) {
-        const markdown = await deps.fetchAsset(`${pageBase(path)}.md`, 'GET');
+        const markdown = await deps.fetchAsset(
+          `${fileBaseFromRoute(path)}.md`,
+          'GET',
+        );
         if (markdown.ok) {
           const text = await markdown.text();
           return withCommonHeaders(
@@ -152,7 +154,10 @@ export function createHandler(deps: HandlerDeps) {
         }
       }
 
-      const page = await deps.fetchAsset(`${pageBase(path)}.html`, method);
+      const page = await deps.fetchAsset(
+        `${fileBaseFromRoute(path)}.html`,
+        method,
+      );
       if (!page.ok) {
         return notFound(url, method);
       }

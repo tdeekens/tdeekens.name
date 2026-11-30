@@ -1,6 +1,7 @@
 ---
 import AppChrome from '@components/app-chrome';
 import Header from '@components/header';
+import { routeFromFile } from '@lib/route';
 import { THEME_COLORS, themeInitScript } from '@lib/theme';
 
 import '@styles/tailwind.css';
@@ -31,7 +32,7 @@ const {
 const title = fullTitle ?? (section ? `${SITE_TITLE} - ${section}` : SITE_TITLE);
 
 // With `build.format: 'file'` the URL can end in `.html` during the build.
-const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '') || '/';
+const pathname = routeFromFile(Astro.url.pathname);
 const canonicalUrl = new URL(pathname, Astro.site).href;
 const ogImageUrl = new URL('/me.jpg', Astro.site).href;
 ---

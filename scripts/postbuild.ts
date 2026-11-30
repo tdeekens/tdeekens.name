@@ -21,6 +21,7 @@ import {
 import { blogroll } from '../lib/blogroll';
 import { buildBlogrollRss } from '../lib/blogroll-rss';
 import { getAllPosts, type TPost } from '../lib/posts';
+import { routeFromFile } from '../lib/route';
 import { SITE_URL } from '../lib/site';
 
 const DIST = 'dist';
@@ -41,11 +42,8 @@ const listHtml = (dir: string): string[] =>
     .filter((file) => file.endsWith('.html') && !file.startsWith('_astro/'))
     .map((file) => join(dir, file));
 
-/** `dist/posts/foo.html` → `/posts/foo`, `dist/index.html` → `/`. */
-const routeOf = (file: string): string => {
-  const route = '/' + relative(DIST, file).replace(/\.html$/, '');
-  return route === '/index' ? '/' : route;
-};
+const routeOf = (file: string): string =>
+  routeFromFile(`/${relative(DIST, file)}`);
 
 function writeMarkdown(pages: string[]): Map<string, string> {
   const markdownByRoute = new Map<string, string>();
