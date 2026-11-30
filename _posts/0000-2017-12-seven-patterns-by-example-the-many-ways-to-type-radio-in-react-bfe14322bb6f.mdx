@@ -14,6 +14,46 @@ An `<input>` element of type **radio** is often used as a **radio group** which,
 
 Implementing these in React without wrapping them into a component is fairly straight forward. In its simplest form it could look something as this:
 
+```jsx
+class SizeSelection extends React.Component {
+  state = { size: 'M' };
+
+  handleChange = event => {
+    this.setState({ size: event.target.value });
+  };
+
+  render() {
+    const { size } = this.state;
+
+    return (
+      <div>
+        <input
+          type="radio"
+          name="size"
+          value="M"
+          checked={size === 'M'}
+          onChange={this.handleChange}
+        />
+        <input
+          type="radio"
+          name="size"
+          value="L"
+          checked={size === 'L'}
+          onChange={this.handleChange}
+        />
+        <input
+          type="radio"
+          name="size"
+          value="XL"
+          checked={size === 'XL'}
+          onChange={this.handleChange}
+        />
+      </div>
+    );
+  }
+}
+```
+
 The example is implemented as a [controlled component](https://reactjs.org/docs/uncontrolled-components.html) which means nothing more than that the size data is handled by a React component rendering the `input` while the `input` has a change handler to notify our React component about changes. To solve the problem above we would render three of these `inputs` each with a different `value`. There are however already some downsides to this approach:
 
 - **Leaky abstraction:** `onChange` passes an [`event`](https://reactjs.org/docs/events.html) to `handleChange` from which we need to extract the `value` (from `event.target.value`)
@@ -21,13 +61,52 @@ The example is implemented as a [controlled component](https://reactjs.org/docs/
 - **Not accessible:** each `input` should be wrapped by a `label` or have an adjacent `label` with a `for` prop. This `label` should also be clickable for the user also triggering the `RadioOption`. This should abstracted away ensuring we always have a `label` and users of our `RadioOption` do not have to worry about it. It is worth mentioning that the same applied to `aria-roles`. However, these are are out of scope for this article.
 Lastly, the `input` likely needs some custom styling to fit into the corporate identity of the project. This can be achieved by one or more `className`s supported by for instance [`classnames`](https://github.com/JedWatson/classnames). However, this will also be repetitive when using the `input` and when forgotten or changed leads to inconsistent UI. With all that in mind we can for instance imagine our `inputs` needing the following look:
 
+```jsx
+<input
+  type="radio"
+  name="size"
+  value="M"
+  checked={size === 'M'}
+  onChange={handleChange}
+  className={classnames('size-option', {
+    'size-option--active': size === 'M',
+  })}
+/>
+```
+
 With the requirements and problems being defined, lets finally jump into some code which will build up different proposed solutions.
 
 #### Solution 1: Defining RadioGroup and an options argument
 
 We can solve most of the goals stated above by defining a `RadioGroup` which receives an `options` argument. You would then use this argument to pass the complete configuration for all the `RadioGroups` as a complex data-structure. The options would be of type `array` and should contain a `value` and an `label` to distinguish between the visual representation and the actual value of each option. This method is quite widely used as for instance in [`react-select`](https://github.com/JedWatson/react-select) and would look as follows:
 
+```jsx
+const sizes = [
+  { value: 'M', label: 'Medium' },
+  { value: 'L', label: 'Large' },
+  { value: 'XL', label: 'Extra large' },
+];
+
+<RadioGroup name="size" options={sizes} value={size} onChange={setSize} />
+```
+
 The responsibility of the `RadioGroup` is to render an `input` per passed option while computing and forwarding the provided `prop` to the `inputs`. Lets look how this solves our problems in more detail:
+
+```jsx
+const RadioGroup = ({ name, options, value, onChange }) =>
+  options.map(option => (
+    <label key={option.value}>
+      <input
+        type="radio"
+        name={name}
+        value={option.value}
+        checked={option.value === value}
+        onChange={event => onChange(event.target.value)}
+      />
+      {option.label}
+    </label>
+  ));
+```
 
 - The `RadioGroup` can internally pass down an improved `onChange` to the underlying `input` extracting the `value` from the `event`
 - The `RadioGroup` can contain some custom styling through e.g. CSS and custom SVGs and abstract those away
@@ -43,6 +122,20 @@ With these in mind we can continue to our next solution.
 
 We can continue tackling more of the discovered and newly created problems by abstracting the `input` into an `RadioOption` being wrapped by an`RadioGroup`. The latter will start to show its to more clearly show its advantages a bit later. The envisioned way to declare a group of radios would be:
 
+```jsx
+<RadioGroup name="size">
+  <RadioOption value="M" selectedValue={size} onChange={setSize}>
+    Medium
+  </RadioOption>
+  <RadioOption value="L" selectedValue={size} onChange={setSize}>
+    Large
+  </RadioOption>
+  <RadioOption value="XL" selectedValue={size} onChange={setSize}>
+    Extra large
+  </RadioOption>
+</RadioGroup>
+```
+
 This nicely iterates on our newly found problems of our previous solution:
 
 - We declaratively render `RadioOptions` as child-elements of RadioGroup defining the intended state of our view
@@ -57,9 +150,30 @@ However, we can still do better and remove for instance the need to specify the 
 
 [Compound components](https://www.youtube.com/watch?v=hEGg-3pIHlE) are a pattern in React in which the given `children` are re-assembled by providing or injecting custom `props` which the parent (in our case `RadioGroup`) is able to compute and provide. Using this pattern eases the usage of our `RadioGroup` and `RadioOption` to the following:
 
+```jsx
+<RadioGroup name="size" value={size} onChange={setSize}>
+  <RadioOption value="M">Medium</RadioOption>
+  <RadioOption value="L">Large</RadioOption>
+  <RadioOption value="XL">Extra large</RadioOption>
+</RadioGroup>
+```
+
 So how do the `props` from `RadioGroup` end up in `RadioOption` and ultimately in the `input` elements? Through [React’s Top-Level API](https://reactjs.org/docs/react-api.html) which has functions such as `React.children.map` and `cloneElement`. For a more profound deep dive of these and other functions please also head to [“A deep dive into children in React”](https://mxstbr.blog/2017/02/react-children-deepdive/).
 
 In our specific case we would `map` over the `children` checking their `type` to be of `RadioOption` to `cloneElement` each providing the additional `props`.
+
+```jsx
+const RadioGroup = ({ name, value, onChange, children }) =>
+  React.Children.map(children, child => {
+    if (child.type !== RadioOption) return child;
+
+    return React.cloneElement(child, {
+      name,
+      selectedValue: value,
+      onChange,
+    });
+  });
+```
 
 Note that for the given example the `RadioGroup` will likely be an `React.Component` we just wanted to keep things short for the code sample. Anyway, this pattern is able to solve all of our problems stated above. It is declarative, encapsulates styling, is performant and serves a good and concise API to consumers of `RadioGroup` and `RadioOptions`.
 
@@ -73,6 +187,33 @@ The latter might be a bit of an “artificial” problem and also a good constra
 
 In general [context](https://reactjs.org/docs/context.html) enables us to build an API where parents and children can communicate across other component’s boundaries. Without going into too much detail: using `context` is a bit controversial in general. It might change with an [RFC in process](https://github.com/reactjs/rfcs/pull/2). A good guide to when to use it is laid out in an [older Tweet](https://twitter.com/dan_abramov/status/749715530454622208?lang=de) by Dan Abramov. Assuming that we are sure to use `context` we would:
 
+```jsx
+const RadioGroupContext = React.createContext();
+
+const RadioGroup = ({ name, value, onChange, children }) => (
+  <RadioGroupContext.Provider value={{ name, value, onChange }}>
+    <div role="radiogroup">{children}</div>
+  </RadioGroupContext.Provider>
+);
+
+const RadioOption = ({ value, children }) => (
+  <RadioGroupContext.Consumer>
+    {group => (
+      <label>
+        <input
+          type="radio"
+          name={group.name}
+          value={value}
+          checked={group.value === value}
+          onChange={event => group.onChange(event.target.value)}
+        />
+        {children}
+      </label>
+    )}
+  </RadioGroupContext.Consumer>
+);
+```
+
 In this example `RadioGroup` functions as a [provider](https://www.robinwieruch.de/react-provider-pattern-context/) for the context while `RadioOption` is a consumer. This replaces the need for `cloneElement` as the `RadioGroup` has to manually wire itself up by reading the respective values of the `context`. As a result, using `context` decouples `RadioGroup` and `RadioOption` as expected allowing nesting and intermediary components in between the two. For a consumer of our two components not much changes as `context` is an implementation detail depending on the requirements we need to fulfil.
 
 Using `context` also somewhat nicely solves our previously discovered problem with missing ability to perform rigorous prop-type checks with `isRequired` due to the `cloneElement` for compound components.
@@ -85,6 +226,44 @@ There is another major downside which is oftentimes forgotten when working with 
 
 Moving away from a controversial pattern, to allow for nesting, to a more “standard” way empowering this, we can explore the power of the [Function as a Child](https://medium.com/merrickchristensen/function-as-child-components-5f3920a9ace9) pattern in React. As a result `children` of `RadioGroup` would become a function receiving arguments for the `RadioOptions` such as `onChange`, `name` and the `value`. With this explanation the code would roughly look as follows:
 
+```jsx
+// RadioGroup hands its state to the children function
+const RadioGroup = ({ name, value, onChange, children }) =>
+  children({ name, value, onChange });
+
+// Usage
+<RadioGroup name="size" value={size} onChange={setSize}>
+  {({ name, value, onChange }) => (
+    <React.Fragment>
+      <RadioOption
+        name={name}
+        value="M"
+        selectedValue={value}
+        onChange={onChange}
+      >
+        Medium
+      </RadioOption>
+      <RadioOption
+        name={name}
+        value="L"
+        selectedValue={value}
+        onChange={onChange}
+      >
+        Large
+      </RadioOption>
+      <RadioOption
+        name={name}
+        value="XL"
+        selectedValue={value}
+        onChange={onChange}
+      >
+        Extra large
+      </RadioOption>
+    </React.Fragment>
+  )}
+</RadioGroup>
+```
+
 Apart from the attempt to be fancy and using [`React.Fragment`](https://reactjs.org/docs/fragments.html) this solution should show that we could use any other intermediary layout components between `RadioGroup` and `RadioOption`. We could also use a [render prop](https://cdb.reacttraining.com/use-a-render-prop-50de598f11ce) instead of `children` or offer both. A decision which is up to the team to decide upon. Anyhow, there are some slight downsides with this, as with any, approach namely:
 
 - Wiring up `RadioOptions` is left to the consumer of our component making the API a bit more noisy to work with
@@ -96,6 +275,32 @@ However, none of these stated problems are unsolvable which brings us to another
 
 [Prop getters](https://blog.kentcdodds.com/how-to-give-rendering-control-to-users-with-prop-getters-549eaef76acf) are a pattern in React which recently gained prominence but theoretically was possible for longer. Its use and visibility increased significantly with the release of [`downshift`](https://github.com/paypal/downshift). With it, we would pass down a prop getter from `RadioGroup` which would look like:
 
+```jsx
+// RadioGroup passes a getter that merges its state into each option's props
+const RadioGroup = ({ name, value, onChange, children }) =>
+  children({
+    getOptionProps: (props = {}) => ({
+      name,
+      selectedValue: value,
+      onChange,
+      ...props,
+    }),
+  });
+
+// Usage
+<RadioGroup name="size" value={size} onChange={setSize}>
+  {({ getOptionProps }) => (
+    <React.Fragment>
+      <RadioOption {...getOptionProps({ value: 'M' })}>Medium</RadioOption>
+      <RadioOption {...getOptionProps({ value: 'L' })}>Large</RadioOption>
+      <RadioOption {...getOptionProps({ value: 'XL', className: 'custom' })}>
+        Extra large
+      </RadioOption>
+    </React.Fragment>
+  )}
+</RadioGroup>
+```
+
 The example shows how all props are passed through the FaaC of `RadioGroup` to `RadioOption` and are contained in a simple function when invoked returning the needed props for the `RadioOption`. This pattern quite significantly decreases the amount of manual wiring we had to carry out in the previous solution. Often the prop getter itself accepts additional arguments which influence its returned props. We could for instance pass in a related prop such as `className` which would look like `getOptionProps({ className: 'custom' })`.
 
 This serves already as a quite concise and nice way to implement both `RadioGroup` and `RadioOption`. There is however another pattern to explore.
@@ -103,6 +308,34 @@ This serves already as a quite concise and nice way to implement both `RadioGrou
 #### Solution 7: RadioGroup dynamically creates RadioOption
 
 This might be the most rarely seen solution which might make it seem a bit exotic. We add a little twist to the previously mentioned compound component pattern by mixing it with the FaaC solution. This gives us a `RadioGroup` which passes down “patched” `RadioOptions` through its `children` prop. It would look something like:
+
+```jsx
+// Usage: the children receive a ready-made RadioOption
+<RadioGroup name="size" value={size} onChange={setSize}>
+  {RadioOption => (
+    <React.Fragment>
+      <RadioOption value="M">Medium</RadioOption>
+      <RadioOption value="L">Large</RadioOption>
+      <RadioOption value="XL">Extra large</RadioOption>
+    </React.Fragment>
+  )}
+</RadioGroup>
+
+// Implementation. Note: the option is recreated on every render, so its inputs
+// remount and can lose focus. This is the trade-off of this approach.
+const RadioGroup = ({ name, value, onChange, children }) => {
+  const PatchedRadioOption = props => (
+    <RadioOption
+      {...props}
+      name={name}
+      selectedValue={value}
+      onChange={onChange}
+    />
+  );
+
+  return children(PatchedRadioOption);
+};
+```
 
 This gives us the ability to nest just as with our `context` and *FaaC* based solutions without imposing any of their stated problems. The pattern has been discussed [in a tweet](https://twitter.com/dferber90/status/935476667673440257) and is also used within an older version or [`react-radio-group`](https://github.com/chenglou/react-radio-group/tree/9a992f3bbc1bffeb1dc993e42b0f4842ab299f42). It mixes both the *FaaC* and compound component patterns to an extend where the `RadioOption` is dynamically assembled in the `RadioGroup` for use in the `children` function only needing the `value`.
 
