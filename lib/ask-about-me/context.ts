@@ -1,3 +1,5 @@
+import { pageFor } from '@lib/pages';
+
 import { ASK_ABOUT_ME_CONFIG, type SourcePath } from './config';
 
 export type CvContext = {
@@ -11,18 +13,8 @@ export type ContextSource = {
   markdown: string;
 };
 
-export const titleFromPath = (path: SourcePath): string => {
-  if (path === '/curriculum-vitae') {
-    return 'Curriculum vitae';
-  }
-  if (path === '/bookshelf') {
-    return 'Bookshelf';
-  }
-  if (path === '/blogroll') {
-    return 'Blogroll';
-  }
-  return path.replace('/posts/', 'Post: ');
-};
+export const titleFromPath = (path: SourcePath): string =>
+  pageFor(path)?.label ?? path.replace('/posts/', 'Post: ');
 
 const trimToParagraph = (markdown: string, maxChars: number): string => {
   const trimmed = markdown.trim();
