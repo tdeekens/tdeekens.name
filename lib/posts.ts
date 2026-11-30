@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import matter from 'gray-matter';
@@ -10,7 +10,6 @@ export type TPost = {
   draft: boolean;
   slug: string;
   title?: string;
-  updatedAt: string;
 };
 
 /** `0007-pull-requests.mdx` → `pull-requests`; a `slug` frontmatter wins. */
@@ -31,7 +30,6 @@ const readPost = (fileName: string): TPost => {
     draft: Boolean(data.draft),
     slug: slugOf(fileName, data.slug),
     title: data.title,
-    updatedAt: statSync(file).mtime.toISOString(),
   };
 };
 

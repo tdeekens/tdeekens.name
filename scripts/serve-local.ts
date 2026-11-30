@@ -17,6 +17,7 @@ import { createModel } from '../edge/model';
 import { inMemoryRateLimiter } from '../edge/rate-limit';
 import { ASK_ABOUT_ME_CONFIG } from '../lib/ask-about-me/config';
 import type { CvContext } from '../lib/ask-about-me/context';
+import type { TRouteManifest } from '../lib/route';
 
 const PORT = Number(process.env.PORT ?? 4322);
 const DIST = 'dist';
@@ -39,11 +40,17 @@ const TYPES: Record<string, string> = {
 };
 
 async function main() {
-  const context = JSON.parse(
-    await readFile('edge/generated/context.json', 'utf8'),
-  ) as CvContext;
+  const [context, routes] = await Promise.all([
+    readFile('edge/generated/context.json', 'utf8').then(
+      (json) => JSON.parse(json) as CvContext,
+    ),
+    readFile('edge/generated/routes.json', 'utf8').then(
+      (json) => JSON.parse(json) as TRouteManifest,
+    ),
+  ]);
 
   const handle = createHandler({
+    routes,
     fetchAsset: async (path, method) => {
       const file = normalize(join(DIST, decodeURIComponent(path)));
       if (!file.startsWith(DIST)) {

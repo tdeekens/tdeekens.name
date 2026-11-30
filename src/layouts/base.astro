@@ -69,7 +69,7 @@ const ogImageUrl = new URL('/me.jpg', Astro.site).href;
   </head>
   <body>
     <div class="relative">
-      <AppChrome client:load pathname={pathname} />
+      <AppChrome client:idle pathname={pathname} />
       <Header pathname={pathname} />
       <div class="flex items-center justify-center">
         <main class="max-w-5xl mx-4 my-8 font-custom md:mx-16 xl:text-md print:text-sm">

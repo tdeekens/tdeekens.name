@@ -12,7 +12,8 @@ type TAppChromeProps = {
 /**
  * Site-wide interactive bits: page controls (shortcuts button, theme toggle),
  * keyboard shortcuts, the shortcuts help dialog and theme sync. Hydrated on
- * every page as one island.
+ * every page as one island with `client:idle`: the inline theme script already
+ * sets the theme before paint, so nothing here is needed for first render.
  */
 function AppChrome(props: TAppChromeProps) {
   const [helpOpen, setHelpOpen] = useState(false);
