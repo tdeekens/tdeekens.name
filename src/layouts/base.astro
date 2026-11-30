@@ -21,13 +21,19 @@ type Props = {
   ogType?: 'website' | 'article';
   /** `false` for pages without a stable URL, such as the 404 page. */
   canonical?: boolean;
+  /**
+   * `false` keeps search engines away (`noindex, nofollow`) and drops the
+   * canonical URL, e.g. for draft posts that are only shared for preview.
+   */
+  indexable?: boolean;
 };
 
 // With `build.format: 'file'` the URL can end in `.html` during the build.
 const pathname = routeFromFile(Astro.url.pathname);
 const page = pageFor(pathname);
 
-const { ogType = 'website', canonical = true } = Astro.props;
+const { ogType = 'website', indexable = true } = Astro.props;
+const canonical = indexable && (Astro.props.canonical ?? true);
 const pageTitle = page && (page.fullTitle ?? titleFor(page.label));
 const title =
   Astro.props.fullTitle ??
@@ -47,6 +53,7 @@ const ogImageUrl = new URL('/me.jpg', Astro.site).href;
     <meta name="theme-color" content={THEME_COLORS.light} />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {!indexable && <meta name="robots" content="noindex, nofollow" />}
     {canonical && <link rel="canonical" href={canonicalUrl} />}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="Tobias Deekens" />

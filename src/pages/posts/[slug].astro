@@ -9,7 +9,8 @@ import Base from '../../layouts/base.astro';
 import { postComponents } from '../../post-components';
 
 export async function getStaticPaths() {
-  // Drafts are built too: reachable by URL, hidden from lists and the sitemap.
+  // Drafts are built too: reachable by URL for previews, but noindex and
+  // hidden from lists and the sitemap.
   const posts = await getCollection('posts');
   return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
 }
@@ -25,8 +26,9 @@ const description =
   title={post.data.title}
   description={description}
   ogType="article"
+  indexable={!post.data.draft}
 >
-  {/* Lets postbuild keep drafts out of the chat context; no SEO effect. */}
+  {/* Lets postbuild keep drafts out of the chat context. */}
   {post.data.draft && <meta slot="head" name="draft" content="true" />}
   <Text.Headline as="h1">{post.data.title}</Text.Headline>
   <Content components={{ ...postComponents, Blockquote, Image }} />

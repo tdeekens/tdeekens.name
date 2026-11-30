@@ -13,6 +13,8 @@ const FILES: Record<string, { body: string; type: string }> = {
   '/bookshelf.html': { body: '<h1>Books</h1>', type: 'text/html' },
   '/bookshelf.md': { body: '# Books', type: 'text/markdown' },
   '/posts/foo.html': { body: '<h1>Foo</h1>', type: 'text/html' },
+  '/posts/draft.html': { body: '<h1>Draft</h1>', type: 'text/html' },
+  '/posts/draft.md': { body: '# Draft', type: 'text/markdown' },
   '/404.html': { body: '<h1>404</h1>', type: 'text/html' },
   '/_astro/app.js': { body: 'console.log(1)', type: 'text/javascript' },
   '/me.jpg': { body: 'jpg', type: 'image/jpeg' },
@@ -32,6 +34,7 @@ const routes: HandlerDeps['routes'] = {
   '/': { markdownTokens: 4 },
   '/bookshelf': { markdownTokens: 2 },
   '/posts/foo': {},
+  '/posts/draft': { markdownTokens: 2, draft: true },
 };
 
 const context: CvContext = {
@@ -241,6 +244,24 @@ describe('noindex hosts', () => {
 
   it('leaves the real domain indexable', async () => {
     expect((await get('/bookshelf')).headers.get('x-robots-tag')).toBeNull();
+  });
+});
+
+describe('draft posts', () => {
+  it('serves the page for previews but marks it noindex', async () => {
+    const response = await get('/posts/draft');
+    expect(response.status).toBe(200);
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  });
+
+  it('marks the markdown version noindex too', async () => {
+    const response = await get('/posts/draft', { Accept: 'text/markdown' });
+    expect(response.headers.get('content-type')).toContain('text/markdown');
+    expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
+  });
+
+  it('leaves published posts indexable', async () => {
+    expect((await get('/posts/foo')).headers.get('x-robots-tag')).toBeNull();
   });
 });
 
