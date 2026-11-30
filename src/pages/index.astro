@@ -4,13 +4,10 @@ import Home from '@views/index';
 import { getCollection } from 'astro:content';
 
 import Base from '../layouts/base.astro';
-import { sortPosts } from '../posts';
-
-const posts = sortPosts(await getCollection('posts')).map((post) => ({
-  title: post.data.title,
-  slug: post.id,
-  draft: post.data.draft,
-}));
+// Newest first: `_posts/NNNN-slug.mdx` sorted by file name, descending.
+const posts = (await getCollection('posts', (post) => !post.data.draft))
+  .toSorted((a, b) => (b.filePath ?? b.id).localeCompare(a.filePath ?? a.id))
+  .map((post) => ({ title: post.data.title, slug: post.id }));
 ---
 
 <Base title="Tobias Deekens (@tdeekens)">
