@@ -131,10 +131,21 @@ describe('pages', () => {
     expect(await (await get('/posts/foo')).text()).toBe('<h1>Foo</h1>');
   });
 
-  it('answers unknown pages without asking storage for them', async () => {
+  it('answers unknown pages after one .html lookup, without markdown', async () => {
     fetchAsset.mockClear();
     expect((await get('/nope', { accept: 'text/markdown' })).status).toBe(404);
-    expect(fetchAsset.mock.calls).toEqual([['/404.html', 'GET']]);
+    expect(fetchAsset.mock.calls).toEqual([
+      ['/nope.html', 'GET'],
+      ['/404.html', 'GET'],
+    ]);
+  });
+
+  it('serves pages uploaded before the route list knows them', async () => {
+    FILES['/new-post.html'] = { body: '<h1>New</h1>', type: 'text/html' };
+    const response = await get('/new-post', { accept: 'text/markdown' });
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('<h1>New</h1>');
+    delete FILES['/new-post.html'];
   });
 
   it('answers unknown pages with the 404 page', async () => {
