@@ -18,7 +18,6 @@ import {
   postSources,
   titleFromPath,
 } from '../lib/ask-about-me/context';
-import { getAllPosts, type TPost } from '../lib/posts';
 import { routeFromFile, type TRouteManifest } from '../lib/route';
 
 const DIST = 'dist';
@@ -54,7 +53,7 @@ function writeMarkdown(pages: string[]): Map<string, string> {
   return markdownByRoute;
 }
 
-function writeContext(markdownByRoute: Map<string, string>, posts: TPost[]) {
+function writeContext(markdownByRoute: Map<string, string>) {
   const pageSources = ASK_ABOUT_ME_CONFIG.pageSourcePaths.map((path) => {
     const markdown = markdownByRoute.get(path);
     if (!markdown) {
@@ -62,8 +61,7 @@ function writeContext(markdownByRoute: Map<string, string>, posts: TPost[]) {
     }
     return { path, title: titleFromPath(path), markdown };
   });
-  const published = posts.filter((post) => !post.draft);
-  const context = buildCvContext(pageSources, postSources(published));
+  const context = buildCvContext(pageSources, postSources(markdownByRoute));
   const out = 'edge/generated/context.json';
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(context) + '\n');
@@ -85,9 +83,8 @@ function writeRoutes(markdownByRoute: Map<string, string>) {
 
 function main() {
   const pages = listHtml(DIST).filter((file) => routeOf(file) !== '/404');
-  const posts = getAllPosts();
   const markdownByRoute = writeMarkdown(pages);
-  const context = writeContext(markdownByRoute, posts);
+  const context = writeContext(markdownByRoute);
   writeRoutes(markdownByRoute);
 
   console.error(
