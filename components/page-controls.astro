@@ -1,0 +1,85 @@
+---
+/**
+ * Top-right controls. Positioned against the page (scrolls away) rather than
+ * the viewport so they never float over content. Hidden without JavaScript via
+ * `[data-page-controls]` in tailwind.css, since neither control works then.
+ * Behaviour lives in `lib/chrome.ts`.
+ *
+ * The theme toggle has a fixed name and `aria-pressed`, which screen readers
+ * announce reliably ("Dark theme, toggle button, pressed"). Changes not made
+ * via the focused button (the `t` shortcut, another tab, the OS) are announced
+ * through the polite status region instead. Both icons are always rendered and
+ * CSS picks one from `<html data-theme>`, so the markup never needs to know
+ * the theme.
+ */
+const BUTTON_CLASSES =
+  'flex items-center justify-center w-8 h-8 rounded-full text-muted hover:text-link-hover focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-focus';
+---
+
+<div
+  data-page-controls
+  class="absolute top-4 right-4 z-40 flex items-center gap-1 print:hidden"
+>
+  <button
+    type="button"
+    data-open-shortcuts
+    aria-label="Keyboard shortcuts"
+    aria-haspopup="dialog"
+    aria-keyshortcuts="?"
+    title="Keyboard shortcuts (?)"
+    class={BUTTON_CLASSES}
+  >
+    <svg
+      aria-hidden="true"
+      class="w-5 h-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <rect x="2" y="6" width="20" height="12" rx="2"></rect>
+      <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"></path>
+    </svg>
+  </button>
+  <button
+    type="button"
+    data-theme-toggle
+    aria-label="Dark theme"
+    aria-keyshortcuts="t"
+    title="Dark theme (t)"
+    class={BUTTON_CLASSES}
+  >
+    {/* Moon: shown in light mode. */}
+    <svg
+      aria-hidden="true"
+      class="w-5 h-5 dark:hidden"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path>
+    </svg>
+    {/* Sun: shown in dark mode. */}
+    <svg
+      aria-hidden="true"
+      class="hidden w-5 h-5 dark:block"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.75"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <circle cx="12" cy="12" r="4"></circle>
+      <path
+        d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+      ></path>
+    </svg>
+  </button>
+  <span role="status" data-theme-status class="sr-only"></span>
+</div>

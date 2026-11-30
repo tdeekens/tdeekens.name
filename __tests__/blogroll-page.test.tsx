@@ -12,12 +12,15 @@ import {
 
 const { default: Blogroll } = await import('@views/blogroll');
 const { blogroll } = await import('@lib/blogroll');
-const { useShortcuts } = await import('@lib/use-shortcuts');
+const { initChrome } = await import('@lib/chrome');
+const { initBlogroll } = await import('@lib/blogroll-page');
 
-function WithShortcuts() {
-  useShortcuts('/blogroll', () => {});
-  return <Blogroll />;
-}
+/** Static markup plus the page script, as on the built page. */
+let cleanupBlogroll = () => {};
+const renderBlogroll = () => {
+  render(<Blogroll />);
+  cleanupBlogroll = initBlogroll();
+};
 
 let replaceState: MockInstance<History['replaceState']>;
 
@@ -48,20 +51,21 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  cleanupBlogroll();
   vi.useRealTimers();
   replaceState.mockRestore();
 });
 
 describe('Blogroll search', () => {
   it('shows every entry and no count without filters', () => {
-    render(<Blogroll />);
+    renderBlogroll();
     expect(articles()).toHaveLength(blogroll.length);
     expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
   });
 
   it('filters while typing, then updates the URL and announces the count', async () => {
     const user = setup();
-    render(<Blogroll />);
+    renderBlogroll();
     const expected = blogroll.filter((e) =>
       `${e.title} ${e.author} ${e.teaser}`.toLowerCase().includes('agent'),
     ).length;
@@ -83,7 +87,7 @@ describe('Blogroll search', () => {
 
   it('toggles tags from the bar with OR semantics and pressed state', async () => {
     const user = setup();
-    render(<Blogroll />);
+    renderBlogroll();
     const career = tagButton('career');
     const frontend = tagButton('frontend');
 
@@ -104,7 +108,7 @@ describe('Blogroll search', () => {
 
   it('shows per-tag counts that follow the search text', async () => {
     const user = setup();
-    render(<Blogroll />);
+    renderBlogroll();
     const total = blogroll.filter((e) => e.tags?.includes('ai')).length;
     expect(
       within(tagBar()).getByRole('button', { name: `ai ${total} posts` }),
@@ -118,7 +122,7 @@ describe('Blogroll search', () => {
 
   it('toggles the same filter from a tag on an entry', async () => {
     const user = setup();
-    render(<Blogroll />);
+    renderBlogroll();
     const first = articles()[0];
     const tag = blogroll[0].tags?.[0] as string;
 
@@ -131,7 +135,7 @@ describe('Blogroll search', () => {
 
   it('shows an empty state with a working Clear filters button', async () => {
     const user = setup();
-    render(<Blogroll />);
+    renderBlogroll();
 
     await user.type(search(), 'zzzz-no-match');
     expect(articles()).toHaveLength(0);
@@ -146,7 +150,7 @@ describe('Blogroll search', () => {
 
   it('clears the search with Escape', async () => {
     const user = setup();
-    render(<Blogroll />);
+    renderBlogroll();
 
     await user.type(search(), 'agent');
     await user.keyboard('{Escape}');
@@ -156,7 +160,7 @@ describe('Blogroll search', () => {
 
   it('applies filters from the URL on load, ignoring unknown tags', () => {
     window.history.replaceState(null, '', '/blogroll?q=agent&tag=AI&tag=nope');
-    render(<Blogroll />);
+    renderBlogroll();
 
     expect(search()).toHaveValue('agent');
     expect(tagButton('ai')).toHaveAttribute('aria-pressed', 'true');
@@ -165,10 +169,13 @@ describe('Blogroll search', () => {
 
   it('focuses the search with "/" without typing the slash', async () => {
     const user = setup();
-    render(<WithShortcuts />);
+    renderBlogroll();
+    // No chrome markup here; the page route comes from the URL.
+    const cleanupChrome = initChrome();
 
     await user.keyboard('/');
     expect(search()).toHaveFocus();
     expect(search()).toHaveValue('');
+    cleanupChrome();
   });
 });

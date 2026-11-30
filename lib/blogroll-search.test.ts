@@ -9,6 +9,7 @@ import {
   normalize,
   parseFilters,
   serializeFilters,
+  toSearchable,
   tokenize,
   toggleTag,
 } from './blogroll-search';
@@ -37,7 +38,7 @@ const entries = [
   }),
   entry('Career ladders', ['career', 'leadership']),
   entry('Untagged musings', undefined, { teaser: 'Server rooms at night.' }),
-];
+].map((e) => ({ ...e, ...toSearchable(e) }));
 const tagOrder = getTagOrder(entries);
 
 describe('normalize / tokenize', () => {

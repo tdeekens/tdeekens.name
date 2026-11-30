@@ -1,28 +1,19 @@
 import TagToggle from '@components/tag-toggle';
-import {
-  BLOGROLL_SEARCH_ID,
-  type TBlogrollFilters,
-} from '@lib/blogroll-search';
+import { BLOGROLL_SEARCH_ID } from '@lib/blogroll-search';
 
 type TBlogrollFiltersProps = {
-  filters: TBlogrollFilters;
   tagOrder: string[];
+  /** Per-tag counts without a search; the page script updates them. */
   tagCounts: Record<string, number>;
-  shown: number;
-  total: number;
-  active: boolean;
-  /** Settled (debounced) status text for screen readers. */
-  announcement: string;
-  onQueryChange: (query: string) => void;
-  onToggleTag: (tag: string) => void;
 };
 
+/** Search field, tag bar and status lines; driven by `lib/blogroll-page.ts`. */
 function BlogrollFilters(props: TBlogrollFiltersProps) {
   return (
     <section aria-label="Search the blogroll" className="my-6 space-y-3">
       <search>
         <form
-          onSubmit={(event) => event.preventDefault()}
+          data-blogroll-form
           className="flex border border-control-line focus-within:ring-2 focus-within:ring-focus focus-within:ring-offset-1 focus-within:ring-offset-bg"
         >
           <label htmlFor={BLOGROLL_SEARCH_ID} className="sr-only">
@@ -31,14 +22,6 @@ function BlogrollFilters(props: TBlogrollFiltersProps) {
           <input
             id={BLOGROLL_SEARCH_ID}
             type="search"
-            value={props.filters.query}
-            onChange={(event) => props.onQueryChange(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && props.filters.query) {
-                event.preventDefault();
-                props.onQueryChange('');
-              }
-            }}
             placeholder="Search posts, authors, topics…"
             autoComplete="off"
             spellCheck={false}
@@ -47,29 +30,17 @@ function BlogrollFilters(props: TBlogrollFiltersProps) {
         </form>
       </search>
 
-      <fieldset className="flex flex-wrap items-center gap-2">
+      <fieldset data-tag-bar className="flex flex-wrap items-center gap-2">
         <legend className="sr-only">Filter by tag</legend>
         {props.tagOrder.map((tag) => (
-          <TagToggle
-            key={tag}
-            tag={tag}
-            count={props.tagCounts[tag] ?? 0}
-            pressed={props.filters.tags.includes(tag)}
-            onToggle={props.onToggleTag}
-          />
+          <TagToggle key={tag} tag={tag} count={props.tagCounts[tag] ?? 0} />
         ))}
       </fieldset>
 
       {/* Visible count updates instantly; it is not a live region so it does
           not announce every keystroke. */}
-      {props.active && (
-        <p className="text-sm text-muted">
-          Showing {props.shown} of {props.total} posts
-        </p>
-      )}
-      <p role="status" className="sr-only">
-        {props.announcement}
-      </p>
+      <p data-blogroll-count hidden className="text-sm text-muted" />
+      <p data-blogroll-status role="status" className="sr-only" />
     </section>
   );
 }

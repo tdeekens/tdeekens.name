@@ -1,5 +1,3 @@
-import { useSyncExternalStore } from 'react';
-
 /**
  * Single-character shortcuts must be switchable off (WCAG 2.1.4), e.g. so
  * speech-input users don't trigger them by accident. On by default.
@@ -28,7 +26,8 @@ export function setShortcutsEnabled(enabled: boolean) {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function subscribe(onChange: () => void) {
+/** Calls `onChange` when the preference changes here or in another tab. */
+export function onShortcutsPreferenceChange(onChange: () => void): () => void {
   const onStorage = (event: StorageEvent) => {
     if (event.key === SHORTCUTS_STORAGE_KEY || event.key === null) {
       onChange();
@@ -40,10 +39,4 @@ function subscribe(onChange: () => void) {
     window.removeEventListener(CHANGE_EVENT, onChange);
     window.removeEventListener('storage', onStorage);
   };
-}
-
-const serverSnapshot = () => true;
-
-export function useShortcutsEnabled(): boolean {
-  return useSyncExternalStore(subscribe, getShortcutsEnabled, serverSnapshot);
 }
