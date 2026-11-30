@@ -35,7 +35,7 @@ export const trimToParagraph = (markdown: string, maxChars: number): string => {
   return (lastBreak > 0 ? cut.slice(0, lastBreak) : cut).trimEnd() + '…';
 };
 
-/** Published posts as excerpts, e.g. from `getPublishedPosts()`. */
+/** Published posts as excerpts, e.g. from `getAllPosts()` without drafts. */
 export const postSources = (
   posts: { slug: string; title?: string; content: string }[],
 ): ContextSource[] =>

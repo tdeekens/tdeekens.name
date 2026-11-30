@@ -20,7 +20,7 @@ import {
 } from '../lib/ask-about-me/context';
 import { blogroll } from '../lib/blogroll';
 import { buildBlogrollRss } from '../lib/blogroll-rss';
-import { getAllPosts, getPublishedPosts } from '../lib/posts';
+import { getAllPosts, type TPost } from '../lib/posts';
 
 const DIST = 'dist';
 const SITE_URL = (process.env.SITE_URL || 'https://www.tdeekens.name').replace(
@@ -38,14 +38,6 @@ const CLEAN_SELECTORS = [
   'dialog',
   '[data-page-controls]',
 ];
-
-type TPost = {
-  slug: string;
-  title?: string;
-  content: string;
-  draft: boolean;
-  updatedAt: string;
-};
 
 const listHtml = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -74,7 +66,7 @@ function writeMarkdown(pages: string[]): Map<string, string> {
   return markdownByRoute;
 }
 
-function writeContext(markdownByRoute: Map<string, string>) {
+function writeContext(markdownByRoute: Map<string, string>, posts: TPost[]) {
   const pageSources = ASK_ABOUT_ME_CONFIG.pageSourcePaths.map((path) => {
     const markdown = markdownByRoute.get(path);
     if (!markdown) {
@@ -82,25 +74,24 @@ function writeContext(markdownByRoute: Map<string, string>) {
     }
     return { path, title: titleFromPath(path), markdown };
   });
-  const posts = postSources(getPublishedPosts() as TPost[]);
-  const context = buildCvContext(pageSources, posts);
+  const published = posts.filter((post) => !post.draft);
+  const context = buildCvContext(pageSources, postSources(published));
   const out = 'edge/generated/context.json';
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, JSON.stringify(context) + '\n');
   return context;
 }
 
-function writeSitemap(routes: string[]) {
-  const posts = getAllPosts() as TPost[];
-  const drafts = new Set(
-    posts.filter((post) => post.draft).map((post) => `/posts/${post.slug}`),
+function writeSitemap(routes: string[], posts: TPost[]) {
+  const postsByRoute = new Map(
+    posts.map((post) => [`/posts/${post.slug}`, post]),
   );
   const now = new Date().toISOString();
   const urls = routes
-    .filter((route) => !drafts.has(route))
+    .filter((route) => !postsByRoute.get(route)?.draft)
     .toSorted((a, b) => a.localeCompare(b))
     .map((route) => {
-      const post = posts.find((p) => `/posts/${p.slug}` === route);
+      const post = postsByRoute.get(route);
       const loc = route === '/' ? SITE_URL : `${SITE_URL}${route}`;
       return `<url><loc>${loc}</loc><lastmod>${post ? post.updatedAt : now}</lastmod><changefreq>${post ? 'monthly' : 'weekly'}</changefreq><priority>${route === '/' ? 1 : 0.7}</priority></url>`;
     });
@@ -134,9 +125,10 @@ Sitemap: ${SITE_URL}/sitemap.xml
 
 function main() {
   const pages = listHtml(DIST).filter((file) => routeOf(file) !== '/404');
+  const posts = getAllPosts();
   const markdownByRoute = writeMarkdown(pages);
-  const context = writeContext(markdownByRoute);
-  const sitemapUrls = writeSitemap([...markdownByRoute.keys()]);
+  const context = writeContext(markdownByRoute, posts);
+  const sitemapUrls = writeSitemap([...markdownByRoute.keys()], posts);
   writeRobots();
   writeFileSync(
     join(DIST, 'blogroll.xml'),
