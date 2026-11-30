@@ -4,11 +4,15 @@ import InternalLink from '@components/internal-link';
 import List from '@components/list';
 import Text from '@components/text';
 
+type THomePost = {
+  title: string;
+  slug: string;
+  description?: string;
+  readingMinutes: number;
+};
+
 type THomeProps = {
-  posts: {
-    title: string;
-    slug: string;
-  }[];
+  posts: THomePost[];
   /** The ask-about-me island, rendered by Astro (named slot `ask`). */
   ask?: React.ReactNode;
 };
@@ -17,6 +21,9 @@ type TArticle = {
   title: string;
   /** Internal post paths start with `/`; anything else is external. */
   href: string;
+  description?: string;
+  /** Shown after the description: reading time or the external host. */
+  meta: string;
 };
 
 const externalArticles: TArticle[] = [
@@ -24,16 +31,21 @@ const externalArticles: TArticle[] = [
     title:
       'The commercetools AI-first engineering journey: From autocomplete to near-universal adoption',
     href: 'https://commercetools.com/blog/ai-first-engineering-at-commercetools',
+    description:
+      'How AI use in commercetools engineering grew over four years, from autocomplete to near-universal adoption.',
+    meta: 'commercetools.com ↗',
   },
 ];
 
 /** Posts and external articles as one list, newest posts first, deduped by href. */
-const mergeArticles = (posts: THomeProps['posts']): TArticle[] => {
+export const mergeArticles = (posts: THomePost[]): TArticle[] => {
   const articles = [
     ...externalArticles,
     ...posts.map((post) => ({
       title: post.title,
       href: `/posts/${post.slug}`,
+      description: post.description,
+      meta: `${post.readingMinutes} min read`,
     })),
   ];
   return [...new Map(articles.map((a) => [a.href, a])).values()];
@@ -149,6 +161,14 @@ const Home = (props: THomeProps) => (
             ) : (
               <ExternalLink href={article.href}>{article.title}</ExternalLink>
             )}
+            <span className="block mt-1 text-sm text-muted">
+              {article.description && `${article.description} `}
+              {/* Keeps "· 8 min read" from breaking across lines. */}
+              <span className="whitespace-nowrap">
+                {article.description && '· '}
+                {article.meta}
+              </span>
+            </span>
           </Text.Paragraph>
         ))}
       </section>
