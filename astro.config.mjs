@@ -13,6 +13,10 @@ export default defineConfig({
   // and redirects trailing slashes away, as the site did on Vercel.
   trailingSlash: 'never',
   build: { format: 'file' },
+  // Code fences are highlighted at build time by Shiki (no client JS).
+  markdown: {
+    shikiConfig: { theme: 'github-dark', wrap: false },
+  },
   integrations: [react(), mdx()],
   // Import aliases (`@lib/*`, …) come from `paths` in tsconfig.json.
   vite: { plugins: [tailwindcss()] },

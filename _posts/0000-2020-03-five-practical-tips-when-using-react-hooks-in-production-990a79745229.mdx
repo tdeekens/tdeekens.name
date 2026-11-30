@@ -31,7 +31,35 @@ Extracting hooks also *makes reusable and shared logic more visible* across diff
 
 The example below illustrates building a small React hook to manage selection state. The advantages in encapsulating this functionality quickly become apparent when you realize how often a selection logic occurs inside of an application, for example to select a set of orders from a list.
 
-<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/02.png" alt="Illustration from the original post" align="center" />
+```jsx
+// Instead of this
+function Component() {
+  const [selected, setSelected] = React.useState();
+  const select = React.useCallback(id => setSelected(/** ... */), [
+    selected,
+    setSelect
+  ]);
+
+  return <List selectedIds={selected} onSelect={id => select(id)} />;
+}
+
+// We can do this
+const useSelection = () => {
+  const [selected, setSelected] = React.useState();
+  const select = React.useCallback(id => setSelected(/** ... */), [
+    selected,
+    setSelect
+  ]);
+
+  return [selected, select];
+};
+
+function Component() {
+  const [selected, select] = useSelection();
+
+  return <List selectedIds={selected} onSelect={id => select(id)} />;
+}
+```
 
 ## 2. Sometimes React.useDebugValue helps
 
@@ -41,7 +69,20 @@ Imagine building a custom React hook to evaluate if a feature should be enabled 
 
 To help debugging, it would be helpful to know *what feature flag name and variation was evaluated* in the React Developer Tools. A small `React.useDebugValue` can help here:
 
-<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/03.png" alt="Illustration from the original post" align="center" />
+```js
+export default function useFeatureToggle(flagName, flagVariation = true) {
+  const flags = React.useContext(FlagsContext);
+  const isFeatureEnabled = getIsFeatureEnabled(flagName, flagVariation)(flags);
+
+  React.useDebugValue({
+    flagName,
+    flagVariation,
+    isEnabled: isFeatureEnabled
+  });
+
+  return isFeatureEnabled;
+}
+```
 
 When now looking at the React Developer Tools we would see the following *info about flag variation and flag name*, and the resulting status of the feature:
 
@@ -55,7 +96,21 @@ When we started adopting and using more React hooks, we quickly ended up using a
 
 The *pattern above repeated* and small-ish React components turned out to be not so small after all. To avoid this we started to extract these individual hooks into custom hooks, depending on the component or feature. Imagine building an order creation feature. This feature is built using multiple components as well as hooks of different types. These can be combined into custom hooks, making their consumption more convenient.
 
-<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/05.png" alt="Illustration from the original post" align="center" />
+```jsx
+function OrderCreate() {
+  const {
+    orderCreater,
+    orderFetcher,
+    applicationContext,
+    goToNextStep,
+    pendingOrder,
+    updatePendingChanges,
+    revertPendingChanges
+  } = useOrderCreate();
+
+  return (/** ...children */);
+}
+```
 
 ## 4. React.useReducer vs. React.useState
 
@@ -63,15 +118,69 @@ We often *resorted to* `React.useState` as the default hook to keep the state in
 
 A reducer passed to `React.useReducer` is similar to a reducer in [Redux](https://redux.js.org/), where it receives the current state of an action and is meant to return the next state. The action contains the type and payload to derive the next state. In a contrived counter example a reducer could look like this:
 
-<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/06.png" alt="Illustration from the original post" align="center" />
+```js
+const initialState = 0;
+const reducer = (state, action) => {
+  switch (action) {
+    case 'increment': return state + 1;
+    case 'decrement': return state - 1;
+    case 'reset': return 0;
+    default: throw new Error('Unexpected action');
+  }
+};
+```
 
 This reducer can be *tested in isolation* and then used within a `React.useReducer` with the following function:
 
-<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/07.png" alt="Illustration from the original post" align="center" />
+```jsx
+function Component() {
+  const [count, dispatch] = React.useReducer(reducer, initialState);
+
+  return (
+    <div>
+      {count}
+      <button onClick={() => dispatch('increment')}>+1</button>
+      <button onClick={() => dispatch('decrement')}>-1</button>
+      <button onClick={() => dispatch('reset')}>reset</button>
+    </div>
+  );
+};
+```
 
 We can further apply what we learned in the previous three sections by extracting everything into a `useCounterReducer`. This improves our code by hiding the action types from the view. As a result *preventing lacking implementation details into the views* while also enabling additional debugging.
 
-<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/08.png" alt="Illustration from the original post" align="center" />
+```jsx
+const CounterActionTypes = {
+  Increment: 'increment',
+  Decrement: 'decrement',
+  Reset: 'reset',
+};
+
+const useCounterReducer = (initialState) => {
+  const [count, dispatch] = React.useReducer(reducer, initialState);
+
+  const increment = React.useCallback(() => dispatch(CounterActionTypes.Increment));
+  const decrement = React.useCallback(() => dispatch(CounterActionTypes.Decrement));
+  const reset = React.useCallback(() => dispatch(CounterActionTypes.Reset));
+
+  return {
+    count,
+    increment,
+    decrement,
+  };
+};
+
+function Component() {
+  const {count, increment} = useCounterReducer(0);
+
+  return (
+    <div>
+      {count}
+      <button onClick={increment}>+1</button>
+    </div>
+  );
+};
+```
 
 ## 5. Adopt hooks gradually
 
@@ -79,7 +188,25 @@ This may seem a bit counter-intuitive at first but bear with me. Over *time code
 
 Our codebase uses Class Components and Functional Components. No matter which type of component was used, *we wanted to share logic through our React hooks*. We first (re)implemented the logic in hooks, before we exposed small HoCs that internally use the hooks and expose their functionality Class Components. As a result we ultimately have the *logic in one place that can be used by different kinds of components again*.
 
-<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/09.png" alt="Illustration from the original post" align="center" />
+```jsx
+export const injectTracking = (propName = 'tracking') => WrappedComponent => {
+  const WithTracking = props => {
+    const tracking = useTracking();
+
+    const trackingProp = {
+      [propName]: tracking,
+    };
+
+    return <WrappedComponent {...props} {...trackingProp} />;
+  };
+
+  WithTracking.displayName = wrapDisplayName(WrappedComponent, 'withTracking');
+
+  return WithTracking;
+};
+
+export default injectTracking;
+```
 
 The example above injects the functionality of a `useTracking` hook into the wrapped component. This incidentally allowed us to also split adopting hooks and rewriting our tests in older parts of the system. Still offering an early migration path towards hooks in all parts of our code base.
 
