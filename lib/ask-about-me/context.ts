@@ -1,4 +1,5 @@
 import { pageFor } from '@lib/pages';
+import { truncate } from '@lib/truncate';
 
 import { ASK_ABOUT_ME_CONFIG, type SourcePath } from './config';
 
@@ -15,16 +16,6 @@ export type ContextSource = {
 
 export const titleFromPath = (path: SourcePath): string =>
   pageFor(path)?.label ?? path.replace('/posts/', 'Post: ');
-
-const trimToParagraph = (markdown: string, maxChars: number): string => {
-  const trimmed = markdown.trim();
-  if (trimmed.length <= maxChars) {
-    return trimmed;
-  }
-  const cut = trimmed.slice(0, maxChars);
-  const lastBreak = cut.lastIndexOf('\n\n');
-  return (lastBreak > 0 ? cut.slice(0, lastBreak) : cut).trimEnd() + '…';
-};
 
 /**
  * Post excerpts from the rendered pages' markdown, keyed by route: the title
@@ -44,7 +35,11 @@ export const postSources = (
       return {
         path: route as `/posts/${string}`,
         title: heading?.[1].trim() ?? route,
-        markdown: trimToParagraph(body, ASK_ABOUT_ME_CONFIG.postExcerptChars),
+        markdown: truncate(
+          body.trim(),
+          ASK_ABOUT_ME_CONFIG.postExcerptChars,
+          '\n\n',
+        ),
       };
     });
 
