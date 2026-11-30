@@ -4,7 +4,7 @@ import { handleAsk, type AskDeps } from './ask-about-me';
 
 /**
  * Host-neutral request handler for the static site plus its two dynamic
- * routes. Hosts (Bunny Edge Scripting, Cloudflare Workers) only provide
+ * routes. Hosts (Bunny Edge Scripting, `scripts/serve-local.ts`) only provide
  * `fetchAsset` and runtime hooks; everything else lives here.
  */
 export type HandlerDeps = {

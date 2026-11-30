@@ -4,7 +4,7 @@ type RateLimitResult = {
   resetAt: number;
 };
 
-/** Async so a shared store (Bunny Database, Workers KV) can back it. */
+/** Async so a shared store (Bunny Database) can back it. */
 export type AsyncRateLimiter = {
   check: (key: string) => Promise<RateLimitResult>;
 };
