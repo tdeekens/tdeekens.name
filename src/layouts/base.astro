@@ -6,23 +6,32 @@ import { THEME_COLORS, themeInitScript } from '@lib/theme';
 import '@styles/tailwind.css';
 
 type Props = {
-  title: string;
+  /** Section name, shown after the site title, e.g. `Bookshelf`. */
+  title?: string;
+  /** Replaces the composed title entirely. */
+  fullTitle?: string;
   description?: string;
   ogType?: 'website' | 'article';
+  /** `false` for pages without a stable URL, such as the 404 page. */
+  canonical?: boolean;
 };
+
+const SITE_TITLE = 'Tobias Deekens (@tdeekens)';
 
 const DEFAULT_DESCRIPTION =
   'Tobias Deekens is a Principal Engineer at commercetools focussing on frontend architecture. Articles, talks, a blog and some nonsense.';
 
 const {
-  title,
+  title: section,
+  fullTitle,
   description = DEFAULT_DESCRIPTION,
   ogType = 'website',
+  canonical = true,
 } = Astro.props;
+const title = fullTitle ?? (section ? `${SITE_TITLE} - ${section}` : SITE_TITLE);
 
 // With `build.format: 'file'` the URL can end in `.html` during the build.
 const pathname = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '') || '/';
-const isNotFound = pathname === '/404';
 const canonicalUrl = new URL(pathname, Astro.site).href;
 const ogImageUrl = new URL('/me.jpg', Astro.site).href;
 ---
@@ -35,12 +44,12 @@ const ogImageUrl = new URL('/me.jpg', Astro.site).href;
     <meta name="theme-color" content={THEME_COLORS.light} />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {!isNotFound && <link rel="canonical" href={canonicalUrl} />}
+    {canonical && <link rel="canonical" href={canonicalUrl} />}
     <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="Tobias Deekens" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    {!isNotFound && <meta property="og:url" content={canonicalUrl} />}
+    {canonical && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:image" content={ogImageUrl} />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:site" content="@tdeekens" />

@@ -10,7 +10,7 @@ const posts = (await getCollection('posts', (post) => !post.data.draft))
   .map((post) => ({ title: post.data.title, slug: post.id }));
 ---
 
-<Base title="Tobias Deekens (@tdeekens)">
+<Base>
   <Home posts={posts}>
     <AskAboutMe slot="ask" client:load variant="general" />
   </Home>
