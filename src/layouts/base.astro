@@ -26,6 +26,8 @@ type Props = {
    * canonical URL, e.g. for draft posts that are only shared for preview.
    */
   indexable?: boolean;
+  /** Social preview image path, e.g. `/og/<slug>.png`; defaults to the avatar. */
+  ogImage?: string;
 };
 
 // With `build.format: 'file'` the URL can end in `.html` during the build.
@@ -42,7 +44,7 @@ const title =
 const description =
   Astro.props.description ?? page?.description ?? DEFAULT_DESCRIPTION;
 const canonicalUrl = new URL(pathname, Astro.site).href;
-const ogImageUrl = new URL('/me.jpg', Astro.site).href;
+const ogImageUrl = new URL(Astro.props.ogImage ?? '/me.jpg', Astro.site).href;
 ---
 
 <!doctype html>
@@ -61,7 +63,19 @@ const ogImageUrl = new URL('/me.jpg', Astro.site).href;
     <meta property="og:description" content={description} />
     {canonical && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:image" content={ogImageUrl} />
-    <meta name="twitter:card" content="summary" />
+    {
+      Astro.props.ogImage && (
+        <>
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={Astro.props.title ?? title} />
+        </>
+      )
+    }
+    <meta
+      name="twitter:card"
+      content={Astro.props.ogImage ? 'summary_large_image' : 'summary'}
+    />
     <meta name="twitter:site" content="@tdeekens" />
     <link rel="icon" href="/favicon.ico" />
     {/* Sets data-theme before first paint to avoid a flash of the wrong theme. */}
