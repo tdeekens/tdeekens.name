@@ -2,11 +2,16 @@
 import Header from '@components/header';
 import PageControls from '@components/page-controls.astro';
 import ShortcutsHelp from '@components/shortcuts-help.astro';
+import { DEFAULT_DESCRIPTION, pageFor, SITE_TITLE, titleFor } from '@lib/pages';
 import { routeFromFile } from '@lib/route';
 import { THEME_COLORS, themeInitScript } from '@lib/theme';
 
 import '@styles/tailwind.css';
 
+/**
+ * Title and description default to the page's entry in `lib/pages.ts`;
+ * props override them, e.g. for posts.
+ */
 type Props = {
   /** Section name, shown after the site title, e.g. `Bookshelf`. */
   title?: string;
@@ -18,22 +23,18 @@ type Props = {
   canonical?: boolean;
 };
 
-const SITE_TITLE = 'Tobias Deekens (@tdeekens)';
-
-const DEFAULT_DESCRIPTION =
-  'Tobias Deekens is a Principal Engineer at commercetools focussing on frontend architecture. Articles, talks, a blog and some nonsense.';
-
-const {
-  title: section,
-  fullTitle,
-  description = DEFAULT_DESCRIPTION,
-  ogType = 'website',
-  canonical = true,
-} = Astro.props;
-const title = fullTitle ?? (section ? `${SITE_TITLE} - ${section}` : SITE_TITLE);
-
 // With `build.format: 'file'` the URL can end in `.html` during the build.
 const pathname = routeFromFile(Astro.url.pathname);
+const page = pageFor(pathname);
+
+const { ogType = 'website', canonical = true } = Astro.props;
+const pageTitle = page && (page.fullTitle ?? titleFor(page.label));
+const title =
+  Astro.props.fullTitle ??
+  (Astro.props.title ? titleFor(Astro.props.title) : pageTitle) ??
+  SITE_TITLE;
+const description =
+  Astro.props.description ?? page?.description ?? DEFAULT_DESCRIPTION;
 const canonicalUrl = new URL(pathname, Astro.site).href;
 const ogImageUrl = new URL('/me.jpg', Astro.site).href;
 ---

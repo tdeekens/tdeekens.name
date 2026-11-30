@@ -18,7 +18,6 @@ import {
   postSources,
   titleFromPath,
 } from '../lib/ask-about-me/context';
-import { getAllPosts, type TPost } from '../lib/posts';
 import { routeFromFile, type TRouteManifest } from '../lib/route';
 
 const DIST = 'dist';
@@ -42,19 +41,28 @@ const listHtml = (dir: string): string[] =>
 const routeOf = (file: string): string =>
   routeFromFile(`/${relative(DIST, file)}`);
 
-function writeMarkdown(pages: string[]): Map<string, string> {
+/** Set by `src/pages/posts/[slug].astro` for posts marked `draft`. */
+const DRAFT_META = /<meta\s[^>]*name="draft"/;
+
+function writeMarkdown(pages: string[]) {
   const markdownByRoute = new Map<string, string>();
+  const drafts = new Set<string>();
   for (const file of pages) {
-    const markdown = htmlToMarkdown(readFileSync(file, 'utf8'), {
-      cleanSelectors: CLEAN_SELECTORS,
-    });
+    const html = readFileSync(file, 'utf8');
+    const markdown = htmlToMarkdown(html, { cleanSelectors: CLEAN_SELECTORS });
     writeFileSync(file.replace(/\.html$/, '.md'), markdown);
     markdownByRoute.set(routeOf(file), markdown);
+    if (DRAFT_META.test(html)) {
+      drafts.add(routeOf(file));
+    }
   }
-  return markdownByRoute;
+  return { markdownByRoute, drafts };
 }
 
-function writeContext(markdownByRoute: Map<string, string>, posts: TPost[]) {
+function writeContext(
+  markdownByRoute: Map<string, string>,
+  drafts: Set<string>,
+) {
   const pageSources = ASK_ABOUT_ME_CONFIG.pageSourcePaths.map((path) => {
     const markdown = markdownByRoute.get(path);
     if (!markdown) {
@@ -62,7 +70,10 @@ function writeContext(markdownByRoute: Map<string, string>, posts: TPost[]) {
     }
     return { path, title: titleFromPath(path), markdown };
   });
-  const published = posts.filter((post) => !post.draft);
+  // Drafts are reachable by URL but must not surface through the chat.
+  const published = new Map(
+    [...markdownByRoute].filter(([route]) => !drafts.has(route)),
+  );
   const context = buildCvContext(pageSources, postSources(published));
   const out = 'edge/generated/context.json';
   mkdirSync(dirname(out), { recursive: true });
@@ -85,9 +96,8 @@ function writeRoutes(markdownByRoute: Map<string, string>) {
 
 function main() {
   const pages = listHtml(DIST).filter((file) => routeOf(file) !== '/404');
-  const posts = getAllPosts();
-  const markdownByRoute = writeMarkdown(pages);
-  const context = writeContext(markdownByRoute, posts);
+  const { markdownByRoute, drafts } = writeMarkdown(pages);
+  const context = writeContext(markdownByRoute, drafts);
   writeRoutes(markdownByRoute);
 
   console.error(

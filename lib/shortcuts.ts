@@ -1,3 +1,5 @@
+import { PAGES } from '@lib/pages';
+
 /** Shortcut actions by name, so static markup can refer to them. */
 export type TShortcutAction = 'toggle-theme' | 'focus-blogroll-search';
 
@@ -16,13 +18,11 @@ export type TShortcut = TShortcutBase &
   );
 
 export const shortcuts: TShortcut[] = [
-  { keys: 'g h', path: '/', label: 'Home' },
-  { keys: 'g c', path: '/curriculum-vitae', label: 'Curriculum vitae' },
-  { keys: 'g b', path: '/bookshelf', label: 'Bookshelf' },
-  { keys: 'g r', path: '/blogroll', label: 'Blogroll' },
-  { keys: 'g j', path: '/jukebox', label: 'Jukebox' },
-  { keys: 'g d', path: '/cooking-diary', label: 'Cooking diary' },
-  { keys: 'g n', path: '/nonsense', label: 'Nonsense' },
+  ...PAGES.map(({ shortcut, path, label }) => ({
+    keys: shortcut,
+    path,
+    label,
+  })),
   { keys: 't', action: 'toggle-theme', label: 'Toggle dark / light theme' },
   {
     keys: '/',
