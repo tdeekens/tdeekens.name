@@ -6,7 +6,7 @@ draft: false
 
 *Originally published on the commercetools tech blog on 9 March 2020. Restored from the Internet Archive.*
 
-![Illustration from the original post](/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/01.jpg)
+<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/01.jpg" alt="Illustration from the original post" align="left" />
 
 Since [React hooks](https://reactjs.org/docs/hooks-intro.html) were introduced in early 2019 with React 16.8.0, we at [commercetools](https://commercetools.com/) were *early adopters* and have since been *continuously refactoring our code base* to make use of them. React hooks allow the use of state and other React features without writing a JavaScript class. By using them you can *“hook into” the underlying lifecycle* and state changes of a component within a functional component.
 
@@ -31,7 +31,7 @@ Extracting hooks also *makes reusable and shared logic more visible* across diff
 
 The example below illustrates building a small React hook to manage selection state. The advantages in encapsulating this functionality quickly become apparent when you realize how often a selection logic occurs inside of an application, for example to select a set of orders from a list.
 
-![Illustration from the original post](/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/02.png)
+<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/02.png" alt="Illustration from the original post" align="right" />
 
 ## 2. Sometimes React.useDebugValue helps
 
@@ -41,11 +41,11 @@ Imagine building a custom React hook to evaluate if a feature should be enabled 
 
 To help debugging, it would be helpful to know *what feature flag name and variation was evaluated* in the React Developer Tools. A small `React.useDebugValue` can help here:
 
-![Illustration from the original post](/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/03.png)
+<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/03.png" alt="Illustration from the original post" align="left" />
 
 When now looking at the React Developer Tools we would see the following *info about flag variation and flag name*, and the resulting status of the feature:
 
-![Illustration from the original post](/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/04.jpg)
+<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/04.jpg" alt="Illustration from the original post" align="right" />
 
 Note that whenever a built-in hook, such as `React.useState` or `React.useRef`, is used in a custom hook, it will already debug its respective state or ref value within the React Developer Tools. As a result `React.useDebugValue({ state }`, is not incredibly useful.
 
@@ -55,7 +55,7 @@ When we started adopting and using more React hooks, we quickly ended up using a
 
 The *pattern above repeated* and small-ish React components turned out to be not so small after all. To avoid this we started to extract these individual hooks into custom hooks, depending on the component or feature. Imagine building an order creation feature. This feature is built using multiple components as well as hooks of different types. These can be combined into custom hooks, making their consumption more convenient.
 
-![Illustration from the original post](/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/05.png)
+<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/05.png" alt="Illustration from the original post" align="left" />
 
 ## 4. React.useReducer vs. React.useState
 
@@ -63,15 +63,15 @@ We often *resorted to *`*React.useState*` as the default hook to keep the state 
 
 A reducer passed to `React.useReducer` is similar to a reducer in [Redux](https://redux.js.org/), where it receives the current state of an action and is meant to return the next state. The action contains the type and payload to derive the next state. In a contrived counter example a reducer could look like this:
 
-![Illustration from the original post](/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/06.png)
+<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/06.png" alt="Illustration from the original post" align="right" />
 
 This reducer can be *tested in isolation* and then used within a `React.useReducer` with the following function:
 
-![Illustration from the original post](/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/07.png)
+<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/07.png" alt="Illustration from the original post" align="left" />
 
 We can further apply what we learned in the previous three sections by extracting everything into a `useCounterReducer`. This improves our code by hiding the action types from the view. As a result *preventing lacking implementation details into the views* while also enabling additional debugging.
 
-![Illustration from the original post](/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/08.png)
+<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/08.png" alt="Illustration from the original post" align="right" />
 
 ## 5. Adopt hooks gradually
 
@@ -79,7 +79,7 @@ This may seem a bit counter-intuitive at first but bear with me. Over *time code
 
 Our codebase uses Class Components and Functional Components. No matter which type of component was used, *we wanted to share logic through our React hooks*. We first (re)implemented the logic in hooks, before we exposed small HoCs that internally use the hooks and expose their functionality Class Components. As a result we ultimately have the *logic in one place that can be used by different kinds of components again*.
 
-![Illustration from the original post](/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/09.png)
+<PostImage src="/posts/five-practical-tips-when-using-react-hooks-in-production-990a79745229/09.png" alt="Illustration from the original post" align="left" />
 
 The example above injects the functionality of a `useTracking` hook into the wrapped component. This incidentally allowed us to also split adopting hooks and rewriting our tests in older parts of the system. Still offering an early migration path towards hooks in all parts of our code base.
 
