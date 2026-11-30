@@ -140,7 +140,7 @@ const Home = (props: THomeProps) => (
         </Text.Paragraph>
       </section>
 
-      <section className="my-8">
+      <section id="articles" className="my-8">
         <Text.Headline as="h2">📝 Articles</Text.Headline>
         {mergeArticles(props.posts).map((article) => (
           <Text.Paragraph key={article.href}>

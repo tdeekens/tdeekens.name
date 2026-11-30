@@ -1,8 +1,10 @@
 ---
 import Blockquote from '@components/blockquote';
 import Image from '@components/image';
+import PostFooter from '@components/post-footer';
 import Text from '@components/text';
 import { excerptForMetaDescription } from '@lib/meta-description';
+import { neighboursOf, newestFirst, readingMinutes } from '@lib/posts';
 import { getCollection, render } from 'astro:content';
 
 import Base from '../../layouts/base.astro';
@@ -11,10 +13,20 @@ import { postComponents } from '../../post-components';
 export async function getStaticPaths() {
   // Drafts are built too: reachable by URL, hidden from lists and the sitemap.
   const posts = await getCollection('posts');
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+  // Previous/next follow the homepage list: published posts, newest first.
+  const listed = newestFirst(posts.filter((post) => !post.data.draft));
+  const linkTo = (post?: (typeof posts)[number]) =>
+    post && { title: post.data.title, slug: post.id };
+  return posts.map((post) => {
+    const { newer, older } = neighboursOf(listed, post.id);
+    return {
+      params: { slug: post.id },
+      props: { post, newer: linkTo(newer), older: linkTo(older) },
+    };
+  });
 }
 
-const { post } = Astro.props;
+const { post, newer, older } = Astro.props;
 const { Content } = await render(post);
 // Frontmatter `description` wins; otherwise the post's opening text.
 const description =
@@ -29,5 +41,9 @@ const description =
   {/* Lets postbuild keep drafts out of the chat context; no SEO effect. */}
   {post.data.draft && <meta slot="head" name="draft" content="true" />}
   <Text.Headline as="h1">{post.data.title}</Text.Headline>
+  <p class="mt-2 mb-4 text-sm text-center text-muted" data-no-markdown>
+    {readingMinutes(post.body ?? '')} min read
+  </p>
   <Content components={{ ...postComponents, Blockquote, Image }} />
+  <PostFooter newer={newer} older={older} />
 </Base>
