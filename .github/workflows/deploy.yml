@@ -33,6 +33,7 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
 
       - name: Upload site to Bunny Storage
+        id: storage
         run: pnpm tsx scripts/deploy-storage.ts
         env:
           BUNNY_STORAGE_ZONE: ${{ vars.BUNNY_STORAGE_ZONE }}
@@ -45,14 +46,24 @@ jobs:
           BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
           BUNNY_SCRIPT_ID: ${{ vars.BUNNY_SCRIPT_ID }}
 
+      # The static zone mirrors storage, so it only needs a purge when files
+      # changed. The site zone caches edge responses, which a new edge script
+      # can change, so it is always purged. Both run in parallel.
       - name: Purge CDN caches
         run: |
-          for zone in "$STATIC_PULL_ZONE_ID" "$SITE_PULL_ZONE_ID"; do
+          purge() {
             curl --fail-with-body -sS -X POST \
               -H "AccessKey: $BUNNY_API_KEY" \
-              "https://api.bunny.net/pullzone/$zone/purgeCache"
-          done
+              "https://api.bunny.net/pullzone/$1/purgeCache"
+          }
+          purge "$SITE_PULL_ZONE_ID" & site=$!
+          if [ "$STORAGE_CHANGED" = "true" ]; then
+            purge "$STATIC_PULL_ZONE_ID" & static=$!
+            wait "$static"
+          fi
+          wait "$site"
         env:
+          STORAGE_CHANGED: ${{ steps.storage.outputs.changed }}
           BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
           STATIC_PULL_ZONE_ID: ${{ vars.BUNNY_STATIC_PULL_ZONE_ID }}
           SITE_PULL_ZONE_ID: ${{ vars.BUNNY_SITE_PULL_ZONE_ID }}
