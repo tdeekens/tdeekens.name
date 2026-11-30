@@ -20,10 +20,9 @@ const { BUNNY_STORAGE_ZONE: zone, BUNNY_STORAGE_PASSWORD: password } =
 const host = readEnv('BUNNY_STORAGE_HOST', 'storage.bunnycdn.com');
 
 const listFiles = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    return entry.isDirectory() ? listFiles(path) : [path];
-  });
+  readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
 
 /** Assets before pages, so pages only go live once their assets are there. */
 const rank = (path: string) => (/\.(html|md|xml|txt)$/.test(path) ? 1 : 0);

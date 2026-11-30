@@ -37,13 +37,9 @@ const CLEAN_SELECTORS = [
 ];
 
 const listHtml = (dir: string): string[] =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      return entry.name === '_astro' ? [] : listHtml(path);
-    }
-    return entry.name.endsWith('.html') ? [path] : [];
-  });
+  readdirSync(dir, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.html') && !file.startsWith('_astro/'))
+    .map((file) => join(dir, file));
 
 /** `dist/posts/foo.html` → `/posts/foo`, `dist/index.html` → `/`. */
 const routeOf = (file: string): string => {
