@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   applyTheme,
-  FALLBACK_THEME,
+  DEFAULT_THEME,
+  getInitialTheme,
   getStoredTheme,
-  getSystemTheme,
   setTheme,
   THEME_COLORS,
   THEME_STORAGE_KEY,
@@ -92,28 +92,25 @@ describe('setTheme / toggleTheme', () => {
 const fireStorage = () =>
   window.dispatchEvent(new StorageEvent('storage', { key: THEME_STORAGE_KEY }));
 
-describe('getSystemTheme', () => {
-  it('follows the device preference, falling back to light', () => {
+describe('getInitialTheme', () => {
+  it('defaults to light regardless of the device preference', () => {
     mockPrefersDark(true);
-    expect(getSystemTheme()).toBe('dark');
-    mockPrefersDark(false);
-    expect(getSystemTheme()).toBe('light');
-    mockPrefersDark(null);
-    expect(getSystemTheme()).toBe(FALLBACK_THEME);
-    expect(FALLBACK_THEME).toBe('light');
+    expect(DEFAULT_THEME).toBe('light');
+    expect(getInitialTheme()).toBe('light');
+  });
+
+  it('prefers a stored choice', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    expect(getInitialTheme()).toBe('dark');
   });
 });
 
 describe('watchThemeSources', () => {
-  it('follows OS changes until a choice is stored', () => {
+  it('ignores OS changes', () => {
     const media = mockPrefersDark(false);
     applyTheme('light');
     const stop = watchThemeSources();
 
-    media.change(true);
-    expect(appliedTheme()).toBe('dark');
-
-    setTheme('light');
     media.change(true);
     expect(appliedTheme()).toBe('light');
 
@@ -121,7 +118,6 @@ describe('watchThemeSources', () => {
   });
 
   it('mirrors choices made in other tabs', () => {
-    mockPrefersDark(false);
     applyTheme('light');
     const stop = watchThemeSources();
 
@@ -132,40 +128,40 @@ describe('watchThemeSources', () => {
     stop();
   });
 
-  it('falls back to the OS when another tab clears the choice', () => {
+  it('falls back to light when another tab clears the choice', () => {
     mockPrefersDark(true);
-    applyTheme('light');
+    applyTheme('dark');
     const stop = watchThemeSources();
 
     fireStorage();
-    expect(appliedTheme()).toBe('dark');
+    expect(appliedTheme()).toBe('light');
 
     stop();
   });
 });
 
 describe('themeInitScript', () => {
-  it('follows a dark device preference', () => {
+  it('defaults to light even on a dark device', () => {
     mockPrefersDark(true);
-    run();
-    expect(appliedTheme()).toBe('dark');
-    expect(metaColor()).toBe(THEME_COLORS.dark);
-  });
-
-  it('follows a light device preference', () => {
-    mockPrefersDark(false);
     run();
     expect(appliedTheme()).toBe('light');
     expect(metaColor()).toBe(THEME_COLORS.light);
   });
 
-  it('falls back to light without a device preference', () => {
+  it('defaults to light without a device preference', () => {
     mockPrefersDark(null);
     run();
     expect(appliedTheme()).toBe('light');
   });
 
-  it('prefers a stored choice over the device', () => {
+  it('applies a stored dark choice', () => {
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    run();
+    expect(appliedTheme()).toBe('dark');
+    expect(metaColor()).toBe(THEME_COLORS.dark);
+  });
+
+  it('applies a stored light choice', () => {
     mockPrefersDark(true);
     localStorage.setItem(THEME_STORAGE_KEY, 'light');
     run();
