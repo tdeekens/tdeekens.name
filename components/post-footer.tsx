@@ -1,6 +1,4 @@
-import ExternalLink from '@components/external-link';
 import Image from '@components/image';
-import InternalLink from '@components/internal-link';
 
 type TPostLink = { title: string; slug: string };
 
@@ -11,68 +9,93 @@ type TPostFooterProps = {
   older?: TPostLink;
 };
 
-/** Navigation to the other posts plus a short author box, after a post. */
+const MUTED_LINK = 'text-muted hover:text-fg hover:underline';
+
+const SOCIAL_LINKS = [
+  { label: 'GitHub', href: 'https://github.com/tdeekens' },
+  {
+    label: 'LinkedIn',
+    href: 'https://www.linkedin.com/pub/tobias-deekens/76/b00/197',
+  },
+  { label: 'CV', href: '/curriculum-vitae' },
+];
+
+type TNeighbourProps = {
+  post: TPostLink;
+  label: string;
+  className?: string;
+};
+
+/** A neighbouring post: label and title form one link. */
+function Neighbour(props: TNeighbourProps) {
+  return (
+    <a
+      href={`/posts/${props.post.slug}`}
+      className={['group block', props.className].filter(Boolean).join(' ')}
+    >
+      <span className="block text-muted">{props.label}</span>
+      <span className="block mt-1 group-hover:underline">
+        {props.post.title}
+      </span>
+    </a>
+  );
+}
+
+/** A short author note plus navigation to the other posts, after a post. */
 function PostFooter(props: TPostFooterProps) {
   return (
-    <footer className="clear-both pt-6 mt-12 border-t border-line-soft print:hidden">
-      <nav aria-label="Posts" className="text-sm">
-        <InternalLink href="/#articles" underline={false}>
-          ← All articles
-        </InternalLink>
-        {(props.older || props.newer) && (
-          <div className="grid gap-4 mt-6 sm:grid-cols-2">
-            {props.older ? (
-              <div>
-                <div className="text-muted">← Older</div>
-                <InternalLink href={`/posts/${props.older.slug}`}>
-                  {props.older.title}
-                </InternalLink>
-              </div>
-            ) : (
-              <div />
-            )}
-            {props.newer && (
-              <div className="sm:text-right">
-                <div className="text-muted">Newer →</div>
-                <InternalLink href={`/posts/${props.newer.slug}`}>
-                  {props.newer.title}
-                </InternalLink>
-              </div>
-            )}
-          </div>
-        )}
-      </nav>
-
+    <footer className="clear-both mt-12 text-sm print:hidden">
       <aside
         aria-label="About the author"
-        className="flex items-center gap-4 p-4 mt-8 rounded-lg bg-surface-2"
+        className="flex items-start gap-4 py-6 border-t border-line-soft"
       >
         <Image
-          className="object-cover rounded-full shrink-0 w-14 h-14 ring-1 ring-avatar-ring"
+          className="object-cover rounded-full shrink-0 w-12 h-12"
           src="/me.jpg"
           alt=""
-          width="56"
-          height="56"
+          width="48"
+          height="48"
         />
-        <div className="text-sm">
-          <p>
-            Written by <strong>Tobias Deekens</strong>
-          </p>
+        <div>
+          <p className="font-semibold">Tobias Deekens</p>
           <p className="text-subtle">
             Principal Engineer at commercetools, focussing on frontend
             architecture.
           </p>
-          <p className="mt-1 space-x-3">
-            <ExternalLink href="https://github.com/tdeekens">
-              GitHub
-            </ExternalLink>
-            <ExternalLink href="https://www.linkedin.com/pub/tobias-deekens/76/b00/197">
-              LinkedIn
-            </ExternalLink>
-            <InternalLink href="/curriculum-vitae">CV</InternalLink>
+          <p className="mt-1 text-muted">
+            {SOCIAL_LINKS.map((link, index) => (
+              <span key={link.href}>
+                {index > 0 && <span aria-hidden="true"> · </span>}
+                <a href={link.href} className={MUTED_LINK}>
+                  {link.label}
+                </a>
+              </span>
+            ))}
           </p>
         </div>
       </aside>
+
+      <nav aria-label="Posts" className="pt-6 border-t border-line-soft">
+        {(props.older || props.newer) && (
+          <div className="grid gap-6 mb-6 sm:grid-cols-2">
+            {props.older ? (
+              <Neighbour post={props.older} label="← Older post" />
+            ) : (
+              <div className="hidden sm:block" />
+            )}
+            {props.newer && (
+              <Neighbour
+                post={props.newer}
+                label="Newer post →"
+                className="sm:text-right"
+              />
+            )}
+          </div>
+        )}
+        <a href="/#articles" className={MUTED_LINK}>
+          All articles
+        </a>
+      </nav>
     </footer>
   );
 }
