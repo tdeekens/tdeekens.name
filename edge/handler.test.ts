@@ -134,13 +134,51 @@ describe('pages', () => {
     expect(await (await get('/posts/foo')).text()).toBe('<h1>Foo</h1>');
   });
 
-  it('answers unknown pages after one .html lookup, without markdown', async () => {
+  it('answers unknown pages with the 404 page after one .html lookup', async () => {
     fetchAsset.mockClear();
-    expect((await get('/nope', { accept: 'text/markdown' })).status).toBe(404);
+    expect((await get('/nope')).status).toBe(404);
     expect(fetchAsset.mock.calls).toEqual([
       ['/nope.html', 'GET'],
       ['/404.html', 'GET'],
     ]);
+  });
+
+  it('answers unknown pages with a markdown body for markdown clients', async () => {
+    fetchAsset.mockClear();
+    const response = await get('/nope', { accept: 'text/markdown' });
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toBe(
+      'text/markdown; charset=utf-8',
+    );
+    expect(response.headers.get('vary')).toBe('Accept');
+    const body = await response.text();
+    expect(body.length).toBeGreaterThanOrEqual(20);
+    expect(body).toContain('# 404: Page not found');
+    expect(body).toContain('[Sitemap](https://www.example.com/sitemap.xml)');
+    expect(body).toContain('[Home](https://www.example.com/)');
+    expect(fetchAsset.mock.calls).toEqual([['/nope.html', 'GET']]);
+  });
+
+  it('answers HEAD requests for unknown markdown pages without a body', async () => {
+    const response = await handle(
+      new Request('https://www.example.com/nope', {
+        method: 'HEAD',
+        headers: { accept: 'text/markdown' },
+      }),
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toBe(
+      'text/markdown; charset=utf-8',
+    );
+    expect(response.body).toBeNull();
+  });
+
+  it('answers unknown files with a markdown body for markdown clients', async () => {
+    const response = await get('/missing.png', { accept: 'text/markdown' });
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toBe(
+      'text/markdown; charset=utf-8',
+    );
   });
 
   it('serves pages uploaded before the route list knows them', async () => {
