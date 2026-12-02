@@ -9,6 +9,123 @@ export type TBlogrollEntry = {
 
 export const blogroll: TBlogrollEntry[] = [
   {
+    title: 'Tech predictions for 2027 and beyond',
+    href: 'https://www.allthingsdistributed.com/2026/11/tech-predictions-for-2027-and-beyond.html',
+    author: 'Werner Vogels',
+    teaser:
+      'The post pairs AI with robotics, space exploration, and biotech as converging forces. It balances that optimism with a reality check on bad actors and geopolitics, then argues computing is returning to biology, with memory and processing sharing space the way neurons do.',
+    tags: ['ai', 'engineering'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'Building an unpopular world',
+    href: 'https://www.writingruxandrabio.com/p/building-an-unpopular-world',
+    author: 'Ruxandra Bio',
+    teaser:
+      'Blue Rose Research polled over 2,000 Americans on the hopeful futures AI labs describe as success. Large majorities rejected a world without work, AI-run decisions, and an AI-run future, suggesting the vision coming out of San Francisco is one most people do not want.',
+    tags: ['ai'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'Seeing the bottlenecks in the software factory',
+    href: 'https://cate.blog/2026/11/17/seeing-the-bottlenecks-in-the-software-factory/',
+    author: 'Cate Huston',
+    teaser:
+      'An AI-assisted pipeline ships about 50 PRs a day, so the bottleneck shifts from output to flow. Fixes include pushing work stuck at 80 percent to completion, spec-driven development for large features, and a board view that makes stalled work visible.',
+    tags: ['agents', 'delivery'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'Why I can’t sell you a €1 email inbox',
+    href: 'https://www.jannis.io/why-i-cant-sell-you-a-eur1-email-inbox/',
+    author: 'Jannis Hanke',
+    teaser:
+      'A survey showed small publishers wanted cheap European email inboxes, and a working prototype was built. The author then found that the NIS2 directive would require registering the service in 25 countries, which makes selling it impractical for a small company.',
+    tags: ['security'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'If you want failover to work, use it often',
+    href: 'https://bencane.com/posts/2026-11-25-failover-often/',
+    author: 'Benjamin Cane',
+    teaser:
+      'A warm standby can pass health checks while stale database connections, changed firewall rules, or expired credentials go unnoticed. Active-active setups carry their own risk, since the remaining environment may not absorb the full traffic. The fix is exercising failover during normal changes.',
+    tags: ['infrastructure'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'An Engineering Manager’s crazy year',
+    href: 'https://www.manager.dev/newsletter/an-engineering-manager-s-crazy-year',
+    author: 'Lazar Nikolov',
+    teaser:
+      'A new engineering manager at a 13-year-old startup moves a team from classic Shape Up cycles to AI-assisted vibe coding, then to a zero-to-one initiative. The post recounts rebuilding how the team works three times in a year, beginning with a 10,000-line designer PR full of dummy data.',
+    tags: ['ai-impact', 'leadership'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'Which Future?',
+    href: 'https://michaelnotebook.com/whichfuture/index.html',
+    author: 'Michael Nielsen',
+    teaser:
+      'The essay opens with the 1954 Castle Bravo test, where designers misjudged a lithium isotope and the bomb yielded 15 megatons instead of 6. It uses that failure to argue for humility about transformative technology, especially artificial superintelligence.',
+    tags: ['ai'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'The Explorer Pattern for product invention and development',
+    href: 'https://lethain.com/explorer-pattern/',
+    author: 'Will Larson',
+    teaser:
+      'One person or team builds a working prototype with minimal cross-team impact, then reconciles the details with others afterward. Larson argues that once code and rework are cheap, processes built to avoid rework, such as bringing engineering in late, no longer make sense.',
+    tags: ['delivery', 'leadership'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'Reorganized',
+    href: 'https://mikefisher.substack.com/p/reorganized',
+    author: 'Mike Fisher',
+    teaser:
+      'The post traces the “we would be reorganized” quote to a 1957 Harper’s piece and its misattribution to Petronius. It then asks whether change is speeding up or only feels that way, since technology spreads faster while its underlying ideas are harder to measure.',
+    tags: ['leadership', 'org-design'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'Invisible engineering teams',
+    href: 'https://www.manager.dev/newsletter/invisible-engineering-teams',
+    author: 'Lazar Nikolov',
+    teaser:
+      'Each team has a default visibility level based on its work, with DevOps and platform teams near the bottom and CEO-favorite projects at the top. Low visibility shows up as blame without credit, heavy operations work, and weak promotion cases in calibration sessions.',
+    tags: ['leadership', 'org-design'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'Ladybird’s first alpha release',
+    href: 'https://simonwillison.net/2026/Nov/23/ladybird/',
+    author: 'Simon Willison',
+    teaser:
+      'Ladybird’s first alpha runs on macOS and Linux with its own HTML, CSS, layout, JavaScript, and WebAssembly engines. The author finds it fast and mostly compatible, with per-tab processes like other browsers, while still relying on HarfBuzz, Skia, and ffmpeg.',
+    tags: ['frontend', 'open-source'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'Why I Switched to Vite+',
+    href: 'https://www.bencodezen.io/blog/why-i-switched-to-vite-plus',
+    author: 'Ben Codezen',
+    teaser:
+      'Vite+ 1.0 bundles a package manager, bundler, linting, and formatting into one toolchain, replacing fragile wiring between separate tools. The post asks whether it is worth adopting as a primary toolchain and measures speed on a real project rather than vendor benchmarks.',
+    tags: ['frontend', 'engineering'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
+    title: 'A quote from Prompting Claude Fable 5.2',
+    href: 'https://simonwillison.net/2026/Nov/10/prompting-claude-fable-52/',
+    author: 'Simon Willison',
+    teaser:
+      'Anthropic’s documentation shows Claude Fable 5.2 consolidates duplicated code far more often when the prompt says it owns the codebase. One ownership sentence raised consolidation in small coding tasks from under 10 percent of runs to about 75 percent.',
+    tags: ['agents'],
+    addedAt: '2026-12-02T19:19:29.000Z',
+  },
+  {
     title:
       'More Code, More Chaos: What AI Tools Are Doing to Engineering Teams',
     href: 'https://authenticmanager.substack.com/p/more-code-more-chaos-what-ai-tools',
