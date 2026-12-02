@@ -1,0 +1,26 @@
+# Tobias Deekens
+
+> Personal site of Tobias Deekens, a Principal Engineer at commercetools focussing on frontend architecture. It collects articles, talks, a blog and some nonsense.
+
+Every page is also available as Markdown: send `Accept: text/markdown` to any URL. The sitemap lists all pages: https://www.tdeekens.name/sitemap.xml
+
+## Pages
+
+- [Home](https://www.tdeekens.name/): Introduction, articles, talks and links to profiles.
+- [Curriculum vitae](https://www.tdeekens.name/curriculum-vitae): Career history and work experience.
+- [Blogroll](https://www.tdeekens.name/blogroll): Articles and blog posts recommended by Tobias Deekens.
+- [Bookshelf](https://www.tdeekens.name/bookshelf): Books read, being read and on the reading list.
+- [Jukebox](https://www.tdeekens.name/jukebox): Music currently being listened to and enjoyed.
+- [Cooking diary](https://www.tdeekens.name/cooking-diary): Photos and notes on things cooked.
+- [Nonsense](https://www.tdeekens.name/nonsense): Lighter, non-serious content.
+
+## Profiles
+
+- [GitHub](https://github.com/tdeekens): Open source work and code.
+- [LinkedIn](https://www.linkedin.com/pub/tobias-deekens/76/b00/197): Professional profile.
+- [Twitter](https://twitter.com/tdeekens): Short posts.
+
+## Optional
+
+- [Sitemap](https://www.tdeekens.name/sitemap.xml): All pages of the site.
+- [Robots](https://www.tdeekens.name/robots.txt): Crawler rules.

@@ -33,6 +33,19 @@ const HOME_LINK =
 
 const MARKDOWN_ACCEPT = /\btext\/markdown\b/i;
 
+/** Markdown body for 404s requested with `Accept: text/markdown`. */
+const notFoundMarkdown = (origin: string) =>
+  [
+    '# 404: Page not found',
+    '',
+    'The page you asked for does not exist on this site.',
+    '',
+    `- [Home](${origin}/)`,
+    `- [Sitemap](${origin}/sitemap.xml)`,
+    `- [Robots](${origin}/robots.txt)`,
+    '',
+  ].join('\n');
+
 const CACHE = {
   page: 'public, max-age=0, must-revalidate',
   immutable: 'public, max-age=31536000, immutable',
@@ -86,7 +99,21 @@ export function createHandler(deps: HandlerDeps) {
     });
   };
 
-  const notFound = async (url: URL, method: 'GET' | 'HEAD') => {
+  const notFound = async (
+    url: URL,
+    method: 'GET' | 'HEAD',
+    wantsMarkdown: boolean,
+  ) => {
+    if (wantsMarkdown) {
+      return withCommonHeaders(
+        new Response(method === 'HEAD' ? null : notFoundMarkdown(url.origin), {
+          status: 404,
+          headers: { 'Content-Type': 'text/markdown; charset=utf-8' },
+        }),
+        url,
+        { 'Cache-Control': CACHE.page },
+      );
+    }
     const page = await deps.fetchAsset('/404.html', method);
     return withCommonHeaders(
       new Response(page.ok ? page.body : 'Not found', {
@@ -132,10 +159,13 @@ export function createHandler(deps: HandlerDeps) {
       });
     }
     const method = request.method;
+    const wantsMarkdown = MARKDOWN_ACCEPT.test(
+      request.headers.get('accept') ?? '',
+    );
 
     // Built `.html`/`.md` files are only reachable through their clean URL.
     if (/\.(html|md)$/.test(path)) {
-      return notFound(url, method);
+      return notFound(url, method, wantsMarkdown);
     }
 
     if (!hasExtension(path)) {
@@ -146,10 +176,7 @@ export function createHandler(deps: HandlerDeps) {
         ? { 'X-Robots-Tag': 'noindex, nofollow' }
         : {};
 
-      if (
-        route?.markdownTokens !== undefined &&
-        MARKDOWN_ACCEPT.test(request.headers.get('accept') ?? '')
-      ) {
+      if (route?.markdownTokens !== undefined && wantsMarkdown) {
         const markdown = await deps.fetchAsset(`${base}.md`, method);
         if (markdown.ok) {
           return withCommonHeaders(markdown, url, {
@@ -163,7 +190,7 @@ export function createHandler(deps: HandlerDeps) {
 
       const page = await deps.fetchAsset(`${base}.html`, method);
       if (!page.ok) {
-        return notFound(url, method);
+        return notFound(url, method, wantsMarkdown);
       }
       return withCommonHeaders(page, url, {
         'Content-Type': 'text/html; charset=utf-8',
@@ -174,7 +201,7 @@ export function createHandler(deps: HandlerDeps) {
 
     const asset = await deps.fetchAsset(path, method);
     if (asset.status === 404) {
-      return notFound(url, method);
+      return notFound(url, method, wantsMarkdown);
     }
     return withCommonHeaders(asset, url, {
       'Cache-Control': path.startsWith('/_astro/')

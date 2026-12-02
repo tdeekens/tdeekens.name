@@ -3,6 +3,7 @@ import AskAboutMe from '@components/ask-about-me-placeholder.astro';
 import Home from '@views/index';
 import { newestFirst } from '@lib/posts';
 import { getCollection } from 'astro:content';
+import { personJsonLd, toJsonLdScript } from '@lib/structured-data';
 
 import Base from '../layouts/base.astro';
 const posts = newestFirst(
@@ -11,6 +12,7 @@ const posts = newestFirst(
 ---
 
 <Base>
+  <script slot="head" type="application/ld+json" set:html={toJsonLdScript(personJsonLd())} />
   <Home posts={posts}>
     <AskAboutMe slot="ask" variant="general" />
   </Home>

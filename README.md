@@ -18,7 +18,7 @@ The "Ask about me" chat needs `AI_API_KEY` and `AI_MODEL` (plus `AI_BASE_URL` fo
 
 Pushes to `main` deploy via `.github/workflows/deploy.yml`: build, upload changed files to Bunny Storage, publish the edge script, purge changed URLs.
 
-- **Bunny:** a storage zone with its pull zone (the static origin), and a standalone edge script with its own pull zone. That pull zone has the custom hostname and **Run script before cache** on. A database with the `rate_limits` table holds rate limits (see `edge/rate-limit.ts`).
+- **Bunny:** a storage zone with its pull zone (the static origin), and a standalone edge script with its own pull zone. That pull zone has the custom hostname and **Run script before cache** on. Its **Caching → General → Request Headers** must include `Accept`: Bunny ignores the standard `Vary` header, so without this the HTML and Markdown variants of `/` share one cache key and `Vary: Accept` never reaches clients. A database with the `rate_limits` table holds rate limits (see `edge/rate-limit.ts`).
 - **GitHub environment `production`:**
   - Secrets: `BUNNY_API_KEY`, `BUNNY_STORAGE_PASSWORD`.
   - Variables: `BUNNY_STORAGE_ZONE`, `BUNNY_SCRIPT_ID`, `BUNNY_STATIC_PULL_ZONE_ID`, `BUNNY_SITE_PULL_ZONE_ID`, `SITE_URL`.
