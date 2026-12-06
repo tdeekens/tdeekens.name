@@ -137,6 +137,9 @@ export async function handleAsk(
     instructions: buildSystemMessages(context, variant),
     messages,
     maxOutputTokens: ASK_ABOUT_ME_CONFIG.model.maxOutputTokens,
+    // Extended thinking would spend the short answer budget before any text
+    // is written, so the visitor got an empty reply.
+    providerOptions: { anthropic: { thinking: { type: 'disabled' } } },
     temperature: ASK_ABOUT_ME_CONFIG.model.temperature,
     abortSignal: request.signal,
     onEnd: ({ usage, finishReason, text }) => {
@@ -154,6 +157,9 @@ export async function handleAsk(
         },
         'answered',
       );
+      if (text.trim() === '') {
+        log.warn({ question, variant, finishReason }, 'answer had no text');
+      }
     },
     onError: ({ error }) => {
       log.error({ err: error }, 'stream error');

@@ -68,6 +68,17 @@ const limiter: AsyncRateLimiter = {
   check: async () => ({ allowed, remaining: 0, resetAt: Date.now() + 60_000 }),
 };
 const waitUntil = vi.fn();
+// Per-test answer stream and the model it was sent to, for the ask tests.
+let modelChunks: StreamPart[] = chunks;
+let lastModel: MockLanguageModelV4 | undefined;
+const log = {
+  ...createLog(),
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+  // The handler logs through a child logger; keep it on the same spies.
+  child: () => log,
+};
 
 const handle = createHandler({
   fetchAsset,
@@ -77,11 +88,15 @@ const handle = createHandler({
   ask: {
     contexts: { cv: context, general: context, blogroll: context },
     limiter,
-    getModel: () =>
-      new MockLanguageModelV4({
-        doStream: async () => ({ stream: simulateReadableStream({ chunks }) }),
-      }),
-    log: { ...createLog(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+    getModel: () => {
+      lastModel = new MockLanguageModelV4({
+        doStream: async () => ({
+          stream: simulateReadableStream({ chunks: modelChunks }),
+        }),
+      });
+      return lastModel;
+    },
+    log,
   },
 });
 
@@ -110,7 +125,9 @@ const question = {
 
 beforeEach(() => {
   allowed = true;
+  modelChunks = chunks;
   waitUntil.mockClear();
+  log.warn.mockClear();
 });
 
 describe('pages', () => {
@@ -311,6 +328,33 @@ describe('/api/ask-about-me', () => {
     expect(await response.text()).toContain('He works at commercetools.');
     expect(waitUntil).toHaveBeenCalledTimes(1);
     await expect(waitUntil.mock.calls[0][0]).resolves.toBe('finished');
+  });
+
+  it('turns extended thinking off so the answer gets the budget', async () => {
+    await (await ask(question)).text();
+    expect(lastModel?.doStreamCalls[0]?.providerOptions).toEqual({
+      anthropic: { thinking: { type: 'disabled' } },
+    });
+  });
+
+  it('warns when a finished answer has no text', async () => {
+    modelChunks = [
+      { type: 'reasoning-start', id: '0' },
+      { type: 'reasoning-end', id: '0' },
+      {
+        type: 'finish',
+        finishReason: { unified: 'length' as const, raw: 'max_tokens' },
+        usage: {
+          inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 400, text: 0, reasoning: 400 },
+        },
+      },
+    ];
+    await (await ask(question)).text();
+    expect(log.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ variant: 'general' }),
+      'answer had no text',
+    );
   });
 
   it('rejects GET', async () => {
