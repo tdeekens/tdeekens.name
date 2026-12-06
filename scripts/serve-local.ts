@@ -40,8 +40,11 @@ const TYPES: Record<string, string> = {
 };
 
 async function main() {
-  const [context, routes] = await Promise.all([
+  const [context, blogrollContext, routes] = await Promise.all([
     readFile('edge/generated/context.json', 'utf8').then(
+      (json) => JSON.parse(json) as CvContext,
+    ),
+    readFile('edge/generated/context-blogroll.json', 'utf8').then(
       (json) => JSON.parse(json) as CvContext,
     ),
     readFile('edge/generated/routes.json', 'utf8').then(
@@ -69,7 +72,11 @@ async function main() {
     },
     isNoIndex: () => process.env.NOINDEX === '1',
     ask: {
-      context,
+      contexts: {
+        cv: context,
+        general: context,
+        blogroll: blogrollContext,
+      },
       limiter: inMemoryRateLimiter(ASK_ABOUT_ME_CONFIG.rateLimit),
       getModel: () => createModel(process.env),
       log: createLog({ host: 'local' }),

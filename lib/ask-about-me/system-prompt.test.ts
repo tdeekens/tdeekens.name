@@ -63,6 +63,16 @@ describe('buildSystemMessages', () => {
     expect(cv.at(-1)?.content).not.toEqual(general.at(-1)?.content);
   });
 
+  // The blogroll box must only see the blogroll: the nudge is what keeps the
+  // answer on-topic, so it has to name the blogroll and rule out other sources.
+  it('restricts the blogroll variant to the blogroll context', () => {
+    const [, , nudge] = buildSystemMessages(context, 'blogroll');
+
+    expect(nudge.content).toMatch(/blogroll/i);
+    expect(nudge.content).toMatch(/do not use or mention the CV/i);
+    expect(nudge.providerOptions).toBeUndefined();
+  });
+
   // Regression guard for the AI SDK v7 upgrade. v7 rejects system messages
   // passed inside `messages`, and that break typechecks cleanly, so only a
   // runtime test catches it. See the last case for how it surfaces.

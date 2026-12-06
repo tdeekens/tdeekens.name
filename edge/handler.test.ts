@@ -75,7 +75,7 @@ const handle = createHandler({
   isNoIndex: (url) => url.hostname === 'site.b-cdn.net',
   waitUntil,
   ask: {
-    context,
+    contexts: { cv: context, general: context, blogroll: context },
     limiter,
     getModel: () =>
       new MockLanguageModelV4({

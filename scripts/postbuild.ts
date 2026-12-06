@@ -5,6 +5,7 @@
  *
  * - `dist/<page>.md` for every page (served for `Accept: text/markdown`)
  * - `edge/generated/context.json` (the ask-about-me context)
+ * - `edge/generated/context-blogroll.json` (the blogroll ask box's context)
  * - `edge/generated/routes.json` (pages and markdown token counts)
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -14,10 +15,12 @@ import { htmlToMarkdown } from 'accept-md-runtime';
 
 import { ASK_ABOUT_ME_CONFIG } from '../lib/ask-about-me/config';
 import {
+  buildBlogrollContext,
   buildCvContext,
   postSources,
   titleFromPath,
 } from '../lib/ask-about-me/context';
+import { blogroll } from '../lib/blogroll';
 import { routeFromFile, type TRouteManifest } from '../lib/route';
 
 const DIST = 'dist';
@@ -81,6 +84,13 @@ function writeContext(
   return context;
 }
 
+function writeBlogrollContext() {
+  const context = buildBlogrollContext(blogroll);
+  const out = 'edge/generated/context-blogroll.json';
+  writeFileSync(out, JSON.stringify(context) + '\n');
+  return context;
+}
+
 /** Rough token estimate sent as `X-Markdown-Tokens`. */
 const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
 
@@ -104,10 +114,11 @@ function main() {
   const pages = listHtml(DIST).filter((file) => routeOf(file) !== '/404');
   const { markdownByRoute, drafts } = writeMarkdown(pages);
   const context = writeContext(markdownByRoute, drafts);
+  const blogrollContext = writeBlogrollContext();
   writeRoutes(markdownByRoute, drafts);
 
   console.error(
-    `postbuild: ${markdownByRoute.size} markdown pages, context ~${context.approxTokens} tokens`,
+    `postbuild: ${markdownByRoute.size} markdown pages, context ~${context.approxTokens} tokens, blogroll context ~${blogrollContext.approxTokens} tokens`,
   );
 }
 

@@ -179,3 +179,37 @@ describe('Blogroll search', () => {
     cleanupChrome();
   });
 });
+
+describe('Search | Ask mode', () => {
+  const modeSelect = () => screen.getByRole('combobox', { name: 'Mode' });
+
+  it('shows every post in Ask mode and keeps the search for Search mode', async () => {
+    const user = setup();
+    renderBlogroll();
+
+    await user.type(search(), 'agent');
+    expect(articles().length).toBeLessThan(blogroll.length);
+
+    await user.selectOptions(modeSelect(), 'ask');
+    expect(modeSelect()).toHaveValue('ask');
+    expect(articles()).toHaveLength(blogroll.length);
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+
+    await user.selectOptions(modeSelect(), 'search');
+    expect(search()).toHaveValue('agent');
+    expect(articles().length).toBeLessThan(blogroll.length);
+  });
+
+  it('keeps the search URL in sync with what is shown', async () => {
+    const user = setup();
+    renderBlogroll();
+
+    await user.type(search(), 'agent');
+    await settle();
+    expect(lastReplace()).toBe('?q=agent');
+
+    await user.selectOptions(modeSelect(), 'ask');
+    await settle();
+    expect(lastReplace()).toBe('');
+  });
+});

@@ -14,6 +14,7 @@ import * as BunnySDK from '@bunny.net/edgescript-sdk';
 import { ASK_ABOUT_ME_CONFIG } from '@lib/ask-about-me/config';
 import type { CvContext } from '@lib/ask-about-me/context';
 
+import blogrollContext from './generated/context-blogroll.json';
 import context from './generated/context.json';
 import routes from './generated/routes.json';
 import { createHandler } from './handler';
@@ -72,7 +73,11 @@ const handle = createHandler({
   isNoIndex: (url) => url.hostname !== siteHost,
   waitUntil: (promise) => Bunny.v1.waitUntil(promise),
   ask: {
-    context: context as CvContext,
+    contexts: {
+      cv: context as CvContext,
+      general: context as CvContext,
+      blogroll: blogrollContext as CvContext,
+    },
     limiter: createLimiter(),
     getModel: () => createModel(env),
     log,

@@ -2,6 +2,7 @@ import { ASK_ABOUT_ME_CONFIG } from '@lib/ask-about-me/config';
 import type { CvContext } from '@lib/ask-about-me/context';
 import { askRequestSchema } from '@lib/ask-about-me/schema';
 import { buildSystemMessages } from '@lib/ask-about-me/system-prompt';
+import type { AskVariant } from '@lib/ask-about-me/variants';
 import {
   convertToModelMessages,
   streamText,
@@ -29,7 +30,8 @@ const json = (
 ) => Response.json(body, { status, headers });
 
 export type AskDeps = {
-  context: CvContext;
+  /** One context per variant; variants may share an object. */
+  contexts: Record<AskVariant, CvContext>;
   limiter: AsyncRateLimiter;
   /** Lazy so a missing AI config only fails chat requests, not the site. */
   getModel: () => LanguageModel;
@@ -119,7 +121,7 @@ export async function handleAsk(
       .trim() ?? '';
   const turn = userMessages.length;
   const { variant } = parsed.data;
-  const { context } = deps;
+  const context = deps.contexts[variant];
 
   log.info(
     { question, turn, variant, contextTokens: context.approxTokens },

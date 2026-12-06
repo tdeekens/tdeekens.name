@@ -1,4 +1,4 @@
-export const ASK_VARIANTS = ['cv', 'general'] as const;
+export const ASK_VARIANTS = ['cv', 'general', 'blogroll'] as const;
 
 export type AskVariant = (typeof ASK_VARIANTS)[number];
 
@@ -43,6 +43,20 @@ export const ASK_ABOUT_ME_VARIANTS: Record<AskVariant, AskVariantConfig> = {
     suggestions: [
       'What does Tobias work on?',
       'What books has Tobias read recently?',
+    ],
+  },
+  blogroll: {
+    sectionLabel: 'Ask about the blogroll',
+    inputLabel: 'Ask about the blogroll',
+    placeholder: 'Ask about the posts in the blogroll…',
+    footnote:
+      "Answers come only from the blogroll's titles, authors, tags, and summaries. Replies stream live and may be wrong.",
+    autoFocusOnDesktop: false,
+    widthClassName: 'w-full',
+    suggestions: [
+      'What has Tobi shared about testing?',
+      'Which posts about code review has Tobi shared?',
+      'What has Tobi shared about leadership?',
     ],
   },
 };

@@ -51,6 +51,55 @@ const combineSources = (sources: ContextSource[]): string =>
     )
     .join('\n\n---\n\n');
 
+export type BlogrollSource = {
+  title: string;
+  href: string;
+  author: string;
+  teaser: string;
+  tags?: readonly string[];
+};
+
+/**
+ * The blogroll-only context for the blogroll page's ask box. Uses each entry's
+ * summary (`teaser`), not the rendered page, so nothing else leaks in. Built at
+ * build time (see `scripts/postbuild.ts`).
+ */
+export const buildBlogrollContext = (
+  entries: readonly BlogrollSource[],
+): CvContext => {
+  const tagCounts = new Map<string, number>();
+  for (const entry of entries) {
+    for (const tag of entry.tags ?? []) {
+      tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
+    }
+  }
+  const tagLine = [...tagCounts]
+    .toSorted((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([tag, count]) => `${tag} (${count})`)
+    .join(', ');
+
+  const header = [
+    '# Blogroll',
+    `Total entries: ${entries.length}`,
+    `Tags with entry counts: ${tagLine}`,
+  ].join('\n');
+  const body = entries.map((entry) =>
+    [
+      `## ${entry.title}`,
+      `Source: ${entry.href}`,
+      `Author: ${entry.author}`,
+      `Tags: ${(entry.tags ?? []).join(', ') || 'none'}`,
+      `Summary: ${entry.teaser}`,
+    ].join('\n'),
+  );
+  const combinedMarkdown = [header, ...body].join('\n\n---\n\n');
+
+  return {
+    combinedMarkdown,
+    approxTokens: Math.ceil(combinedMarkdown.length / 4),
+  };
+};
+
 /**
  * Built once at build time (see `scripts/postbuild.ts`) from the rendered
  * pages' markdown and post excerpts, then bundled into the edge script.
