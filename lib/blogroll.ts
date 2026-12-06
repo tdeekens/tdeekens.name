@@ -9,6 +9,123 @@ export type TBlogrollEntry = {
 
 export const blogroll: TBlogrollEntry[] = [
   {
+    title: 'Turbulence, My Word For 2026',
+    href: 'https://www.patkua.com/blog/turbulence-my-word-for-2026/',
+    author: 'Pat Kua',
+    teaser:
+      'Pat Kua traces AI milestones from the 2017 Transformer paper to the spread of Claude Code, noting how fast agentic coding moved from a few early adopters to everyday work. Buzzwords such as software factories and spec-driven development remain loosely defined.',
+    tags: ['ai', 'career'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'AI and the chickens of technical debt',
+    href: 'https://katecarruthers.com/ai-and-the-chickens-of-technical-debt/',
+    author: 'Kate Carruthers',
+    teaser:
+      "Deferred maintenance, messy data, and undocumented systems are surfacing as AI projects arrive. The post argues that AI budgets finally fund the infrastructure leaders declined to pay for, and that generative tools repeat a sloppy codebase's patterns at machine speed.",
+    tags: ['ai', 'architecture'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: "What I tell new execs who can't decide",
+    href: 'https://jennywanger.com/articles/what-i-tell-new-execs-who-cant-decide/',
+    author: 'Jenny Wanger',
+    teaser:
+      'A new head of product stalls between four options for handling a peer who gives her project too little support. The coach argues that being stuck signals she is wearing the wrong hat, since each option fits either her department or the executive team.',
+    tags: ['leadership'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'The Ultimate List of Best Software Architecture Books (2027)',
+    href: 'https://www.workingsoftware.dev/the-ultimate-list-of-software-architecture-books/',
+    author: 'Working Software',
+    teaser:
+      'A curated list of software architecture books for 2027, covering patterns, antipatterns, evolutionary architecture, and facilitation. The list also flags titles scheduled for publication that year.',
+    tags: ['architecture'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'Challenge Is Gone',
+    href: 'https://blog.alxgsv.com/challenge-is-gone/',
+    author: 'alxgsv',
+    teaser:
+      'A developer who spent years building side products says AI agents now solve any engineering problem he can imagine, so the challenge that drove him is gone. He is left asking what purpose to pursue once building stops being hard.',
+    tags: ['ai-impact', 'career'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'How to find meaning in large tech companies',
+    href: 'https://www.seangoedecke.com/how-to-find-meaning-in-large-tech-companies/',
+    author: 'Sean Goedecke',
+    teaser:
+      'Engineers who dislike large companies often hate the mess itself rather than the dysfunction blocking their work. Goedecke argues that acting invested in OKRs and hype can alienate people, and suggests ways to find meaning anyway.',
+    tags: ['career', 'leadership'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'How can I recognise when stress is affecting my judgement?',
+    href: 'https://andiroberts.com/leadership-questions/recognise-stress-affecting-judgement',
+    author: 'Andi Roberts',
+    teaser:
+      'Stress narrows thinking, speeds up decisions, and makes certainty feel like evidence. The post lists five signs to watch for, including shrinking options and rising urgency, so leaders can test a decision before stress makes it for them.',
+    tags: ['wellbeing', 'leadership'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'Did AI rediscover a cryptographic attack NSA had known since 2015?',
+    href: 'https://an.dywa.ng/ecc.html',
+    author: 'an.dywa.ng',
+    teaser:
+      "The NSA's recent warning about elliptic curve cryptography may be a rediscovery of a weakness the agency has likely known about since 2015. The author argues that LLMs can now reproduce the attack, which makes widely used 256-bit curves such as Curve25519 a risk.",
+    tags: ['security', 'ai'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: '5 Months Building With AI: Both the Doomers & Hype Crowd Are Wrong',
+    href: 'https://drawsolve.com/blog/building-with-ai',
+    author: 'DrawSolve',
+    teaser:
+      'A product design engineer spent five months building a broad engineering calculator with AI agents, producing over 300,000 lines of code. The takeaways argue that agents clear the repetitive plumbing but leave hard architectural decisions to the human, so AI will not take most jobs.',
+    tags: ['ai-impact', 'ai'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'What Is the Riemann Hypothesis? Explained Visually',
+    href: 'https://www.kirupa.com/ai_fundamentals/riemann_hypothesis.htm',
+    author: 'kirupa',
+    teaser:
+      'An explainer of the Riemann Hypothesis uses LEGO bricks and coin flips to show how the zeros of the zeta function control how primes are distributed. The post reports that Levent Alpöge and Claude proved the conjecture in November 2026, with Lean experts certifying the proof.',
+    tags: ['ai'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'Introducing Function-Level Reachability for Rust',
+    href: 'https://socket.dev/blog/rust-function-level-reachability',
+    author: 'Jeppe Fredsgaard Blaabjerg',
+    teaser:
+      "Socket's new reachability analysis for Rust is build-aware and traces execution paths through dependencies and generated code to vulnerable functions. The post frames it as a way to tell which vulnerable functions a project can actually reach.",
+    tags: ['security'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'External sandboxes for coding agents',
+    href: 'https://blog.primeradiant.com/external-sandboxes-for-coding-agents/',
+    author: 'Prime Radiant',
+    teaser:
+      'The post describes running Claude Code, Codex, and Pi inside a sandbox outside the host, with prototypes built on WebAssembly, Apple Containers, and QEMU. Mounted folders, proxy-restricted network access, and credential replacement keep API keys away from the agent.',
+    tags: ['agents', 'security'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
+    title: 'Shipping 100+ PRs to production in a week',
+    href: 'https://lethain.com/passing-100-prs-in-a-week/',
+    author: 'Will Larson',
+    teaser:
+      'Will Larson reports shipping over 100 production pull requests in a week, most written by an internal cloud agent harness. The post walks through the development loop and the bottleneck that each step from 5 to 100 PRs per week exposed.',
+    tags: ['agents', 'delivery'],
+    addedAt: '2026-12-06T19:30:25.000Z',
+  },
+  {
     title: 'Tech predictions for 2027 and beyond',
     href: 'https://www.allthingsdistributed.com/2026/11/tech-predictions-for-2027-and-beyond.html',
     author: 'Werner Vogels',
