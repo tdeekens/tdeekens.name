@@ -4,6 +4,7 @@ import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 
+import { ASSETS_PREFIX } from './lib/assets';
 import { SITE_URL } from './lib/site';
 
 export default defineConfig({
@@ -12,7 +13,12 @@ export default defineConfig({
   // `/bookshelf` → `bookshelf.html`; the edge handler maps clean URLs to files
   // and redirects trailing slashes away, as the site did on Vercel.
   trailingSlash: 'never',
-  build: { format: 'file' },
+  // With ASSETS_URL set (deploys), hashed `/_astro/*` files load straight
+  // from the static pull zone and skip the edge script.
+  build: {
+    format: 'file',
+    ...(ASSETS_PREFIX && { assetsPrefix: ASSETS_PREFIX }),
+  },
   // Code fences are highlighted at build time by Shiki (no client JS).
   markdown: {
     shikiConfig: {

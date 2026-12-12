@@ -18,7 +18,7 @@ export const ASK_ABOUT_ME_CONFIG = {
   },
   // The model id comes from `AI_MODEL` (gateway-specific naming).
   model: {
-    maxOutputTokens: 400,
+    maxOutputTokens: 1000,
     temperature: 0.2,
   },
 } as const;

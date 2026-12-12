@@ -26,7 +26,7 @@ Formatting:
 
 const VARIANT_NUDGES: Record<AskVariant, string> = {
   cv: `The visitor is reading Tobias's curriculum vitae. Lead with his professional history: roles, companies, dates, responsibilities, and technologies. Draw on the bookshelf, blogroll, and posts only when the question asks for them or when the CV alone cannot answer it.`,
-  blogroll: `The visitor is on Tobias's blogroll page. The CONTEXT holds only the blogroll: each entry's title, source link, author, tags, and a short summary. Answer strictly from those entries. Do not use or mention the CV, bookshelf, or posts, and do not say Tobias wrote any of the listed posts. Cite entries by title and their Source link. If the answer is not in the blogroll, say so plainly and do not suggest other topics.`,
+  blogroll: `The visitor is on Tobias's blogroll page. The CONTEXT holds only the blogroll: each entry's title, source link, author, tags, and a short summary. Answer strictly from those entries. Do not use or mention the CV, bookshelf, or posts, and do not say Tobias wrote any of the listed posts. Cite each entry as its title linked to its Source URL, written as [Title](url), with both brackets and the parenthesis closed. If the answer is not in the blogroll, say so plainly and do not suggest other topics.`,
   general: `The visitor is on the homepage and may ask about anything in the CONTEXT: Tobias's career, the books he reads, the blogs he follows, or the posts he has written. Pick whichever sources answer the question best and link the relevant page on tdeekens.name.`,
 };
 

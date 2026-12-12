@@ -36,6 +36,8 @@ jobs:
       - run: pnpm build
         env:
           SITE_URL: ${{ vars.SITE_URL }}
+          # Static pull zone origin; /_astro/* then skips the edge script.
+          ASSETS_URL: ${{ vars.ASSETS_URL }}
 
       - name: Upload site to Bunny Storage
         run: pnpm tsx scripts/deploy-storage.ts
