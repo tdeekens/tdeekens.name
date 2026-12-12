@@ -53,16 +53,24 @@ export function toUIMessageStreamResponse(
   events: AsyncIterable<CompletionEvent>,
   options: UIMessageStreamOptions,
 ): Response {
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const send = (chunk: UIMessageChunk) => controller.enqueue(frame(chunk));
-      let text = '';
-      let stepStarted = false;
-      let textOpen = false;
+  const iterator = events[Symbol.asyncIterator]();
+  let text = '';
+  let stepStarted = false;
+  let textOpen = false;
 
-      send({ type: 'start' });
+  // Pull-based: one provider event per read, so a slow visitor applies
+  // backpressure and a disconnect (`cancel`) stops the provider stream.
+  // Every event enqueues at least one frame, which keeps reads flowing.
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(frame({ type: 'start' }));
+    },
+    async pull(controller) {
+      const send = (chunk: UIMessageChunk) => controller.enqueue(frame(chunk));
       try {
-        for await (const event of events) {
+        const next = await iterator.next();
+        if (!next.done) {
+          const event = next.value;
           if (event.type === 'start') {
             send({ type: 'start-step' });
             stepStarted = true;
@@ -85,6 +93,7 @@ export function toUIMessageStreamResponse(
               text,
             });
           }
+          return;
         }
       } catch (error) {
         if (options.signal?.aborted) {
@@ -101,6 +110,9 @@ export function toUIMessageStreamResponse(
       }
       controller.enqueue(DONE);
       controller.close();
+    },
+    async cancel() {
+      await iterator.return?.();
     },
   });
 

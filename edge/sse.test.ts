@@ -46,4 +46,21 @@ describe('readSse', () => {
       await read(...Array.from(bytes, (byte) => Uint8Array.of(byte))),
     ).toEqual(['Grüße 👋']);
   });
+
+  it('cancels the body when the consumer stops early', async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: one\n\n'));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    for await (const data of readSse(body)) {
+      expect(data).toBe('one');
+      break;
+    }
+    expect(cancelled).toBe(true);
+  });
 });

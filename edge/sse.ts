@@ -2,6 +2,9 @@
  * Reads a `text/event-stream` body into the `data` of each event: multi-line
  * data joined with `\n`, comments and other fields ignored, LF, CR or CRLF
  * line endings. Chunks may split lines and events anywhere.
+ *
+ * Exiting early (a parse error, a stream error, the consumer stopping)
+ * cancels the body, so the provider stops streaming tokens nobody reads.
  */
 export async function* readSse(
   body: ReadableStream<Uint8Array>,
@@ -15,6 +18,7 @@ export async function* readSse(
   const reader = body.pipeThrough(decoder).getReader();
   let buffer = '';
   let data: string[] = [];
+  let finished = false;
 
   function* takeLines(flush: boolean): Generator<string> {
     // A trailing `\r` may be the first half of a `\r\n` split across chunks.
@@ -40,6 +44,7 @@ export async function* readSse(
     for (;;) {
       const { done, value } = await reader.read();
       if (done) {
+        finished = true;
         // A stream may end without the final blank line.
         yield* takeLines(true);
         if (data.length > 0) {
@@ -51,6 +56,10 @@ export async function* readSse(
       yield* takeLines(false);
     }
   } finally {
+    if (!finished) {
+      // Best effort: the body may already have errored.
+      await reader.cancel().catch(() => undefined);
+    }
     reader.releaseLock();
   }
 }

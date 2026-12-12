@@ -165,6 +165,27 @@ describe('toUIMessageStreamResponse', () => {
     expect(response.headers.get('x-context-tokens')).toBe('8');
     expect(response.headers.get('connection')).toBeNull();
   });
+
+  it('stops the provider stream when the visitor disconnects', async () => {
+    let closed = false;
+    async function* endless(): AsyncGenerator<CompletionEvent> {
+      try {
+        yield { type: 'start' };
+        for (;;) {
+          yield { type: 'text', delta: 'more' };
+        }
+      } finally {
+        closed = true;
+      }
+    }
+    const { response, onError } = respond(endless());
+    const reader = response.body!.getReader();
+    await reader.read();
+    await reader.read();
+    await reader.cancel();
+    expect(closed).toBe(true);
+    expect(onError).not.toHaveBeenCalled();
+  });
 });
 
 /**

@@ -13,6 +13,7 @@ import * as BunnySDK from '@bunny.net/edgescript-sdk';
 import { ASK_ABOUT_ME_CONFIG } from '@lib/ask-about-me/config';
 import type { CvContext } from '@lib/ask-about-me/context';
 
+import type { ChatModel } from './chat-model';
 import blogrollContext from './generated/context-blogroll.json';
 import context from './generated/context.json';
 import routes from './generated/routes.json';
@@ -66,6 +67,9 @@ function createLimiter(): AsyncRateLimiter {
   );
 }
 
+// Built once per isolate; a config error leaves it unset and is retried.
+let model: ChatModel | undefined;
+
 const handle = createHandler({
   fetchAsset: createStaticFetch(staticOrigin, log),
   routes,
@@ -78,7 +82,7 @@ const handle = createHandler({
       blogroll: blogrollContext as CvContext,
     },
     limiter: createLimiter(),
-    getModel: () => createModel(env),
+    getModel: () => (model ??= createModel(env)),
     log,
   },
 });
