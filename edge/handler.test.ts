@@ -1,10 +1,20 @@
 // @vitest-environment node
 import type { CvContext } from '@lib/ask-about-me/context';
-import { MockLanguageModelV4, simulateReadableStream } from 'ai/test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createHandler, type HandlerDeps } from './handler';
+import {
+  ANTHROPIC_ANSWER,
+  ANTHROPIC_MID_STREAM_ERROR,
+  ANTHROPIC_NO_TEXT,
+  frames,
+  streamReply,
+  stubFetch,
+  type RecordedRequest,
+  type Reply,
+} from './llm/test-fixtures';
 import { createLog } from './log';
+import { createModel, type AiEnv } from './model';
 import type { AsyncRateLimiter } from './rate-limit';
 
 const FILES: Record<string, { body: string; type: string }> = {
@@ -42,35 +52,18 @@ const context: CvContext = {
   approxTokens: 8,
 };
 
-type StreamPart =
-  Awaited<
-    ReturnType<MockLanguageModelV4['doStream']>
-  >['stream'] extends ReadableStream<infer Part>
-    ? Part
-    : never;
-
-const chunks: StreamPart[] = [
-  { type: 'text-start', id: '0' },
-  { type: 'text-delta', id: '0', delta: 'He works at commercetools.' },
-  { type: 'text-end', id: '0' },
-  {
-    type: 'finish',
-    finishReason: { unified: 'stop' as const, raw: 'end_turn' },
-    usage: {
-      inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
-      outputTokens: { total: 5, text: 5, reasoning: 0 },
-    },
-  },
-];
+const ANTHROPIC_ENV: AiEnv = { AI_API_KEY: 'secret', AI_MODEL: 'claude-x' };
 
 let allowed: boolean;
 const limiter: AsyncRateLimiter = {
   check: async () => ({ allowed, remaining: 0, resetAt: Date.now() + 60_000 }),
 };
 const waitUntil = vi.fn();
-// Per-test answer stream and the model it was sent to, for the ask tests.
-let modelChunks: StreamPart[] = chunks;
-let lastModel: MockLanguageModelV4 | undefined;
+// Per-test provider config and replies, and the requests the model sent:
+// the real model code runs against recorded Anthropic streams.
+let modelEnv: AiEnv = ANTHROPIC_ENV;
+let providerReplies: Reply[] = [];
+let providerRequests: RecordedRequest[] = [];
 const log = {
   ...createLog(),
   info: vi.fn(),
@@ -89,12 +82,12 @@ const handle = createHandler({
     contexts: { cv: context, general: context, blogroll: context },
     limiter,
     getModel: () => {
-      lastModel = new MockLanguageModelV4({
-        doStream: async () => ({
-          stream: simulateReadableStream({ chunks: modelChunks }),
-        }),
+      const stub = stubFetch(...providerReplies);
+      providerRequests = stub.requests;
+      return createModel(modelEnv, {
+        fetch: stub.fetch,
+        sleep: async () => {},
       });
-      return lastModel;
     },
     log,
   },
@@ -125,7 +118,10 @@ const question = {
 
 beforeEach(() => {
   allowed = true;
-  modelChunks = chunks;
+  modelEnv = ANTHROPIC_ENV;
+  providerReplies = [streamReply(ANTHROPIC_ANSWER)];
+  log.info.mockClear();
+  log.error.mockClear();
   waitUntil.mockClear();
   log.warn.mockClear();
 });
@@ -321,40 +317,147 @@ describe('draft posts', () => {
 });
 
 describe('/api/ask-about-me', () => {
+  /** Body of the one request the model sent to the provider. */
+  const sentBody = () => {
+    expect(providerRequests).toHaveLength(1);
+    const [sent] = providerRequests;
+    if (!sent) {
+      throw new Error('no provider request');
+    }
+    return sent.body;
+  };
+
   it('streams an answer and keeps the runtime alive until done', async () => {
     const response = await ask(question);
     expect(response.status).toBe(200);
     expect(response.headers.get('x-context-tokens')).toBe('8');
-    expect(await response.text()).toContain('He works at commercetools.');
+    const deltas = frames(await response.text())
+      .filter((frame) => frame.includes('"text-delta"'))
+      .map((frame) => (JSON.parse(frame) as { delta: string }).delta);
+    expect(deltas.join('')).toBe('He works at commercetools.');
     expect(waitUntil).toHaveBeenCalledTimes(1);
     await expect(waitUntil.mock.calls[0][0]).resolves.toBe('finished');
   });
 
   it('turns extended thinking off so the answer gets the budget', async () => {
     await (await ask(question)).text();
-    expect(lastModel?.doStreamCalls[0]?.providerOptions).toEqual({
-      anthropic: { thinking: { type: 'disabled' } },
+    expect(providerRequests[0]?.body).toMatchObject({
+      thinking: { type: 'disabled' },
     });
   });
 
-  it('warns when a finished answer has no text', async () => {
-    modelChunks = [
-      { type: 'reasoning-start', id: '0' },
-      { type: 'reasoning-end', id: '0' },
+  it('sends the system prompt with the context as the cache breakpoint', async () => {
+    await (await ask(question)).text();
+    const { system } = sentBody() as {
+      system: { text: string; cache_control?: unknown }[];
+    };
+    expect(system.map((block) => block.cache_control ?? null)).toEqual([
+      null,
+      { type: 'ephemeral' },
+      null,
+    ]);
+    expect(system[1]?.text).toContain(context.combinedMarkdown);
+  });
+
+  it('sends only the text of the conversation', async () => {
+    await (
+      await ask({
+        variant: 'general',
+        messages: [
+          question.messages[0],
+          {
+            id: 'a1',
+            role: 'assistant',
+            parts: [
+              { type: 'step-start' },
+              { type: 'text', text: 'At commercetools.' },
+            ],
+          },
+          // An aborted reply leaves a message without text.
+          { id: 'a2', role: 'assistant', parts: [{ type: 'step-start' }] },
+          {
+            id: 'u2',
+            role: 'user',
+            parts: [{ type: 'text', text: 'Since when?' }],
+          },
+        ],
+      })
+    ).text();
+    expect((sentBody() as { messages: unknown }).messages).toEqual([
       {
-        type: 'finish',
-        finishReason: { unified: 'length' as const, raw: 'max_tokens' },
-        usage: {
-          inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
-          outputTokens: { total: 400, text: 0, reasoning: 400 },
-        },
+        role: 'user',
+        content: [{ type: 'text', text: 'Where does he work?' }],
       },
-    ];
+      {
+        role: 'assistant',
+        content: [{ type: 'text', text: 'At commercetools.' }],
+      },
+      { role: 'user', content: [{ type: 'text', text: 'Since when?' }] },
+    ]);
+  });
+
+  // Field for field what the AI SDK logged for the same Anthropic stream.
+  it('logs the answer with usage as before', async () => {
+    await (await ask(question)).text();
+    expect(log.info).toHaveBeenCalledWith(
+      {
+        question: 'Where does he work?',
+        turn: 1,
+        variant: 'general',
+        finishReason: 'stop',
+        latencyMs: expect.any(Number),
+        inputTokens: 942,
+        cachedInputTokens: 900,
+        outputTokens: 6,
+        answerChars: 26,
+      },
+      'answered',
+    );
+    expect(log.error).not.toHaveBeenCalled();
+  });
+
+  it('warns when a finished answer has no text', async () => {
+    providerReplies = [streamReply(ANTHROPIC_NO_TEXT)];
     await (await ask(question)).text();
     expect(log.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ variant: 'general' }),
+      expect.objectContaining({ variant: 'general', finishReason: 'length' }),
       'answer had no text',
     );
+  });
+
+  it('keeps a broken answer, shows the fallback error and logs both', async () => {
+    providerReplies = [streamReply(ANTHROPIC_MID_STREAM_ERROR)];
+    const response = await ask(question);
+    expect(response.status).toBe(200);
+    expect(frames(await response.text())).toEqual([
+      '{"type":"start"}',
+      '{"type":"start-step"}',
+      '{"type":"text-start","id":"0"}',
+      '{"type":"text-delta","id":"0","delta":"He wor"}',
+      '{"type":"error","errorText":"Something went wrong. Please try again."}',
+      '{"type":"finish-step"}',
+      '{"type":"finish","finishReason":"error"}',
+      '[DONE]',
+    ]);
+    expect(log.error).toHaveBeenCalledWith(
+      { err: expect.objectContaining({ message: 'Overloaded' }) },
+      'stream error',
+    );
+    expect(log.info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        finishReason: 'error',
+        answerChars: 6,
+        inputTokens: undefined,
+      }),
+      'answered',
+    );
+  });
+
+  it('answers 503 when the AI settings are missing', async () => {
+    modelEnv = {};
+    const response = await ask(question);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ error: 'model_unavailable' });
   });
 
   it('rejects GET', async () => {
