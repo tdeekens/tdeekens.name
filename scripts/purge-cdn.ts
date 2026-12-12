@@ -24,32 +24,91 @@ import type { TRouteManifest } from '../lib/route';
 import { SITE_URL } from '../lib/site';
 
 const API = 'https://api.bunny.net';
-const CONCURRENCY = 8;
+// The purge API rate limits bursts (429 `rate_limited`); stay well below it.
+const CONCURRENCY = 4;
 const SITE_FILES = ['/sitemap.xml', '/robots.txt', '/blogroll.xml'];
 
-async function call(path: string) {
-  const response = await fetch(`${API}${path}`, {
-    method: 'POST',
-    headers: { AccessKey: requireEnv('BUNNY_API_KEY').BUNNY_API_KEY },
-  });
-  if (!response.ok) {
-    throw new Error(`${path}: ${response.status} ${await response.text()}`);
+const MAX_ATTEMPTS = 5;
+const MAX_RETRY_DELAY_MS = 30_000;
+
+/**
+ * How long to wait after a 429: Bunny's `retry_after_seconds` body field,
+ * else a `Retry-After` header in seconds, else exponential backoff. Capped,
+ * so a bad value cannot stall the deploy.
+ */
+export function retryDelayMs(
+  body: string,
+  retryAfterHeader: string | null,
+  attempt: number,
+): number {
+  let seconds: number | undefined;
+  try {
+    const parsed = JSON.parse(body) as { retry_after_seconds?: unknown };
+    if (typeof parsed.retry_after_seconds === 'number') {
+      seconds = parsed.retry_after_seconds;
+    }
+  } catch {
+    // Not JSON; fall through to the header.
   }
+  if (seconds === undefined && retryAfterHeader !== null) {
+    const header = Number(retryAfterHeader);
+    seconds = Number.isFinite(header) ? header : undefined;
+  }
+  const ms =
+    seconds !== undefined && seconds >= 0
+      ? seconds * 1000
+      : 2 ** attempt * 1000;
+  return Math.min(ms, MAX_RETRY_DELAY_MS);
 }
 
-const purgeZone = (id: string) => call(`/pullzone/${id}/purgeCache`);
-const purgeUrl = (url: string) =>
-  call(`/purge?url=${encodeURIComponent(url)}&async=false`);
+type BunnyApiDeps = {
+  apiKey: string;
+  fetch?: typeof fetch;
+  sleep?: (ms: number) => Promise<void>;
+};
 
-async function purgeUrls(urls: string[]) {
-  const queue = [...urls];
-  await Promise.all(
-    Array.from({ length: CONCURRENCY }, async () => {
-      for (let url = queue.shift(); url; url = queue.shift()) {
-        await purgeUrl(url);
+/** Bunny API calls that retry 429s, so a burst of purges cannot fail a deploy. */
+export function createBunnyApi({
+  apiKey,
+  fetch: fetchImpl = fetch,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+}: BunnyApiDeps) {
+  async function call(path: string) {
+    for (let attempt = 1; ; attempt++) {
+      const response = await fetchImpl(`${API}${path}`, {
+        method: 'POST',
+        headers: { AccessKey: apiKey },
+      });
+      if (response.ok) {
+        return;
       }
-    }),
-  );
+      const body = await response.text();
+      if (response.status !== 429 || attempt >= MAX_ATTEMPTS) {
+        throw new Error(`${path}: ${response.status} ${body}`);
+      }
+      await sleep(
+        retryDelayMs(body, response.headers.get('retry-after'), attempt),
+      );
+    }
+  }
+
+  const purgeUrl = (url: string) =>
+    call(`/purge?url=${encodeURIComponent(url)}&async=false`);
+
+  return {
+    purgeZone: (id: string) => call(`/pullzone/${id}/purgeCache`),
+    purgeUrl,
+    async purgeUrls(urls: string[]) {
+      const queue = [...urls];
+      await Promise.all(
+        Array.from({ length: CONCURRENCY }, async () => {
+          for (let url = queue.shift(); url; url = queue.shift()) {
+            await purgeUrl(url);
+          }
+        }),
+      );
+    },
+  };
 }
 
 const isAsset = (key: string) => key.startsWith('_astro/');
@@ -84,9 +143,13 @@ export function purgePlan(input: {
 
 async function main() {
   const env = requireEnv(
+    'BUNNY_API_KEY',
     'BUNNY_SITE_PULL_ZONE_ID',
     'BUNNY_STATIC_PULL_ZONE_ID',
   );
+  const { purgeZone, purgeUrls } = createBunnyApi({
+    apiKey: env.BUNNY_API_KEY,
+  });
   const staticHost = readEnv('BUNNY_STATIC_HOST');
   const siteHosts = [
     new URL(SITE_URL).hostname,
