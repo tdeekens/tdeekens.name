@@ -2,6 +2,7 @@
 import Header from '@components/header';
 import PageControls from '@components/page-controls.astro';
 import ShortcutsHelp from '@components/shortcuts-help.astro';
+import { ASSETS_PREFIX } from '@lib/assets';
 import { DEFAULT_DESCRIPTION, pageFor, SITE_TITLE, titleFor } from '@lib/pages';
 import { routeFromFile } from '@lib/route';
 import { THEME_COLORS, themeInitScript } from '@lib/theme';
@@ -78,6 +79,8 @@ const ogImageUrl = new URL(Astro.props.ogImage ?? '/me.jpg', Astro.site).href;
     />
     <meta name="twitter:site" content="@tdeekens" />
     <link rel="icon" href="/favicon.ico" />
+    {/* CSS, JS and fonts come from the static pull zone; fonts need CORS. */}
+    {ASSETS_PREFIX && <link rel="preconnect" href={ASSETS_PREFIX} crossorigin />}
     {/* Sets data-theme before first paint to avoid a flash of the wrong theme. */}
     <script is:inline set:html={themeInitScript} />
     {/* counter.dev: cookieless analytics. `is:inline` keeps Astro from bundling it. */}
