@@ -1,6 +1,6 @@
 import { ASK_ABOUT_ME_CONFIG } from '@lib/ask-about-me/config';
 import type { CvContext } from '@lib/ask-about-me/context';
-import { askRequestSchema } from '@lib/ask-about-me/schema';
+import { parseAskRequest } from '@lib/ask-about-me/schema';
 import { buildSystemMessages } from '@lib/ask-about-me/system-prompt';
 import type { AskVariant } from '@lib/ask-about-me/variants';
 import {
@@ -74,9 +74,9 @@ export async function handleAsk(
   } catch {
     body = undefined;
   }
-  const parsed = askRequestSchema.safeParse(body);
+  const parsed = parseAskRequest(body);
   if (!parsed.success) {
-    log.warn({ issues: parsed.error.issues }, 'invalid body');
+    log.warn({ issues: parsed.issues }, 'invalid body');
     return json(400, {
       error: 'invalid_body',
       message: 'Request body did not match schema',
