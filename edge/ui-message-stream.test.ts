@@ -2,7 +2,7 @@
 import { DefaultChatTransport, readUIMessageStream, type UIMessage } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ProviderError, type CompletionEvent } from './anthropic';
+import { ProviderError, type CompletionEvent } from './chat-model';
 import { frames } from './test-fixtures';
 import {
   toUIMessageStreamResponse,

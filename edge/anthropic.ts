@@ -1,3 +1,10 @@
+import {
+  ProviderError,
+  type ChatModel,
+  type CompletionEvent,
+  type CompletionRequest,
+  type FinishReason,
+} from './chat-model';
 import { readSse } from './sse';
 
 /**
@@ -5,61 +12,6 @@ import { readSse } from './sse';
  * gateway that speaks it (Eden AI). Replaces the AI SDK on the edge, sending
  * the same request and reporting the same finish reasons and usage.
  */
-
-export type SystemBlock = {
-  text: string;
-  /** Prompt-cache breakpoint after this block. */
-  cache?: boolean;
-};
-
-export type ChatMessage = { role: 'user' | 'assistant'; text: string };
-
-export type CompletionRequest = {
-  system: SystemBlock[];
-  messages: ChatMessage[];
-  maxOutputTokens: number;
-  signal?: AbortSignal;
-};
-
-/** Same values the AI SDK logged, so log queries keep working. */
-export type FinishReason =
-  | 'stop'
-  | 'length'
-  | 'content-filter'
-  | 'tool-calls'
-  | 'error'
-  | 'other';
-
-export type Usage = {
-  /** All input tokens, cache reads and writes included. */
-  inputTokens?: number;
-  cachedInputTokens?: number;
-  outputTokens?: number;
-};
-
-export type CompletionEvent =
-  /** The API accepted the request and started streaming. */
-  | { type: 'start' }
-  | { type: 'text'; delta: string }
-  | { type: 'finish'; finishReason: FinishReason; usage: Usage };
-
-export type ChatModel = {
-  /** Throws `ProviderError` if the request or the stream fails. */
-  stream: (request: CompletionRequest) => AsyncGenerator<CompletionEvent>;
-};
-
-/** A failed API call; `status` is unset for network and stream errors. */
-export class ProviderError extends Error {
-  readonly status?: number;
-  constructor(
-    message: string,
-    options: { status?: number; cause?: unknown } = {},
-  ) {
-    super(message, { cause: options.cause });
-    this.name = 'ProviderError';
-    this.status = options.status;
-  }
-}
 
 export type AnthropicConfig = {
   apiKey: string;
@@ -96,7 +48,7 @@ export function mapStopReason(reason: string | null | undefined): FinishReason {
  * current models (claude-haiku-5-5 rejects sampling parameters). Thinking
  * stays off so the short answer budget goes to text.
  */
-export const anthropicBody = (model: string, request: CompletionRequest) => ({
+const anthropicBody = (model: string, request: CompletionRequest) => ({
   model,
   max_tokens: request.maxOutputTokens,
   thinking: { type: 'disabled' },
@@ -120,10 +72,7 @@ const MAX_RETRY_DELAY_MS = 5000;
 /** `retry-after` in seconds, capped so a visitor never waits long; else 1 s. */
 export function retryAfterDelayMs(retryAfter: string | null): number {
   const seconds = Number(retryAfter);
-  return retryAfter !== null &&
-    retryAfter !== '' &&
-    Number.isFinite(seconds) &&
-    seconds >= 0
+  return retryAfter && Number.isFinite(seconds) && seconds >= 0
     ? Math.min(seconds * 1000, MAX_RETRY_DELAY_MS)
     : 1000;
 }
@@ -227,7 +176,7 @@ export function createAnthropicModel(config: AnthropicConfig): ChatModel {
         };
       };
 
-      for await (const { data } of readSse(response.body)) {
+      for await (const data of readSse(response.body)) {
         const event = JSON.parse(data) as AnthropicEvent;
         if (event.type === 'message_start') {
           input = event.message.usage ?? {};

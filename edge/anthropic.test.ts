@@ -2,12 +2,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  ProviderError,
   createAnthropicModel,
   mapStopReason,
   retryAfterDelayMs,
-  type CompletionRequest,
+  type AnthropicConfig,
 } from './anthropic';
+import { ProviderError, type CompletionRequest } from './chat-model';
 import {
   ANTHROPIC_ANSWER,
   ANTHROPIC_MID_STREAM_ERROR,
@@ -34,22 +34,19 @@ const request: CompletionRequest = {
   maxOutputTokens: 1000,
 };
 
-const setup = (
-  replies: Reply[],
-  auth: 'x-api-key' | 'bearer' = 'x-api-key',
-  baseURL = 'https://api.anthropic.com/v1',
-) => {
+const setup = (replies: Reply[], overrides: Partial<AnthropicConfig> = {}) => {
   const stub = stubFetch(...replies);
   const sleeps: number[] = [];
   const model = createAnthropicModel({
     apiKey: 'secret',
     model: 'claude-x',
-    baseURL,
-    auth,
+    baseURL: 'https://api.anthropic.com/v1',
+    auth: 'x-api-key',
     fetch: stub.fetch,
     sleep: async (ms) => {
       sleeps.push(ms);
     },
+    ...overrides,
   });
   return { ...stub, sleeps, model };
 };
@@ -89,21 +86,15 @@ describe('createAnthropicModel', () => {
         { role: 'user', content: [{ type: 'text', text: 'Since when?' }] },
       ],
       stream: true,
+      // No temperature, like the AI SDK for current models.
     });
   });
 
-  it('never sends temperature, like the AI SDK for current models', async () => {
-    const { model, requests } = setup([streamReply(ANTHROPIC_ANSWER)]);
-    await collect(model.stream(request));
-    expect(requests[0]?.body).not.toHaveProperty('temperature');
-  });
-
   it('sends a bearer token to gateways such as Eden', async () => {
-    const { model, requests } = setup(
-      [streamReply(ANTHROPIC_ANSWER)],
-      'bearer',
-      'https://api.eu.edenai.run/v3/v1/',
-    );
+    const { model, requests } = setup([streamReply(ANTHROPIC_ANSWER)], {
+      auth: 'bearer',
+      baseURL: 'https://api.eu.edenai.run/v3/v1/',
+    });
     await collect(model.stream(request));
     expect(requests[0]?.url).toBe('https://api.eu.edenai.run/v3/v1/messages');
     expect(requests[0]?.headers.get('authorization')).toBe('Bearer secret');
@@ -214,11 +205,7 @@ describe('createAnthropicModel', () => {
   it('retries a network failure once', async () => {
     const stub = stubFetch(streamReply(ANTHROPIC_ANSWER));
     let calls = 0;
-    const model = createAnthropicModel({
-      apiKey: 'secret',
-      model: 'claude-x',
-      baseURL: 'https://api.anthropic.com/v1',
-      auth: 'x-api-key',
+    const { model } = setup([], {
       fetch: async (input, init) => {
         calls++;
         if (calls === 1) {
@@ -226,7 +213,6 @@ describe('createAnthropicModel', () => {
         }
         return stub.fetch(input, init);
       },
-      sleep: async () => {},
     });
     const { events, error } = await collect(model.stream(request));
     expect(error).toBeUndefined();
@@ -238,17 +224,12 @@ describe('createAnthropicModel', () => {
     const controller = new AbortController();
     const abort = new DOMException('aborted', 'AbortError');
     let calls = 0;
-    const model = createAnthropicModel({
-      apiKey: 'secret',
-      model: 'claude-x',
-      baseURL: 'https://api.anthropic.com/v1',
-      auth: 'x-api-key',
+    const { model } = setup([], {
       fetch: async () => {
         calls++;
         controller.abort();
         throw abort;
       },
-      sleep: async () => {},
     });
     const { error } = await collect(
       model.stream({ ...request, signal: controller.signal }),

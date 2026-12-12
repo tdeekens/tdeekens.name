@@ -1,10 +1,10 @@
 import { ASK_ABOUT_ME_CONFIG } from '@lib/ask-about-me/config';
 import type { CvContext } from '@lib/ask-about-me/context';
-import { parseAskRequest } from '@lib/ask-about-me/schema';
+import { parseAskRequest, type AskRequest } from '@lib/ask-about-me/schema';
 import { buildSystemMessages } from '@lib/ask-about-me/system-prompt';
 import type { AskVariant } from '@lib/ask-about-me/variants';
 
-import type { ChatMessage, ChatModel } from './anthropic';
+import type { ChatMessage, ChatModel } from './chat-model';
 import type { Log } from './log';
 import type { AsyncRateLimiter } from './rate-limit';
 import { toUIMessageStreamResponse } from './ui-message-stream';
@@ -17,6 +17,15 @@ type AskErrorCode =
   | 'model_unavailable';
 
 const MAX_BODY_BYTES = 64 * 1024;
+
+type AskMessage = AskRequest['messages'][number];
+
+/** The text parts of a message; other parts such as `step-start` are UI state. */
+const textOf = (message: AskMessage, separator: string) =>
+  message.parts
+    .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
+    .map((p) => p.text)
+    .join(separator);
 
 const json = (
   status: number,
@@ -105,15 +114,8 @@ export async function handleAsk(
   }
 
   const userMessages = parsed.data.messages.filter((m) => m.role === 'user');
-  const question =
-    userMessages
-      .at(-1)
-      ?.parts.filter(
-        (p): p is { type: 'text'; text: string } => p.type === 'text',
-      )
-      .map((p) => p.text)
-      .join(' ')
-      .trim() ?? '';
+  const lastUserMessage = userMessages.at(-1);
+  const question = lastUserMessage ? textOf(lastUserMessage, ' ').trim() : '';
   const turn = userMessages.length;
   const { variant } = parsed.data;
   const context = deps.contexts[variant];
@@ -126,10 +128,7 @@ export async function handleAsk(
   // Only text reaches the model; parts such as `step-start` are UI state.
   // A message without text (e.g. an aborted reply) carries nothing to send.
   const messages: ChatMessage[] = parsed.data.messages.flatMap((message) => {
-    const text = message.parts
-      .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
-      .map((p) => p.text)
-      .join('');
+    const text = textOf(message, '');
     return text === '' ? [] : [{ role: message.role, text }];
   });
 

@@ -1,8 +1,5 @@
-import {
-  createAnthropicModel,
-  type AnthropicConfig,
-  type ChatModel,
-} from './anthropic';
+import { createAnthropicModel, type AnthropicConfig } from './anthropic';
+import type { ChatModel } from './chat-model';
 
 export type AiEnv = {
   /**
@@ -22,8 +19,8 @@ export type AiEnv = {
   AI_AUTH?: string;
 };
 
-/** Injected by tests; the edge uses the runtime's `fetch` and timers. */
-export type ModelDeps = Pick<AnthropicConfig, 'fetch' | 'sleep'>;
+/** Injected by tests; the edge uses the runtime's `fetch`. */
+export type ModelDeps = Pick<AnthropicConfig, 'fetch'>;
 
 const ANTHROPIC_BASE_URL = 'https://api.anthropic.com/v1';
 

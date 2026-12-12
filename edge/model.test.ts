@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import type { CompletionRequest } from './anthropic';
+import type { CompletionRequest } from './chat-model';
 import { AiConfigError, createModel, type AiEnv } from './model';
 import {
   ANTHROPIC_ANSWER,
@@ -19,9 +19,7 @@ const request: CompletionRequest = {
 /** The request one answer sends, for the given settings. */
 async function captureRequest(env: AiEnv) {
   const { fetch, requests } = stubFetch(streamReply(ANTHROPIC_ANSWER));
-  await collect(
-    createModel(env, { fetch, sleep: async () => {} }).stream(request),
-  );
+  await collect(createModel(env, { fetch }).stream(request));
   const [sent] = requests;
   if (!sent) {
     throw new Error('no request sent');

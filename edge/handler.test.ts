@@ -84,10 +84,7 @@ const handle = createHandler({
     getModel: () => {
       const stub = stubFetch(...providerReplies);
       providerRequests = stub.requests;
-      return createModel(modelEnv, {
-        fetch: stub.fetch,
-        sleep: async () => {},
-      });
+      return createModel(modelEnv, { fetch: stub.fetch });
     },
     log,
   },

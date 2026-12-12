@@ -2,14 +2,14 @@
 // bundling the AI SDK into the edge script.
 import type { UIMessageChunk } from 'ai';
 
-import type { CompletionEvent, FinishReason, Usage } from './anthropic';
+import type { CompletionEvent, FinishReason, Usage } from './chat-model';
 
 /**
  * Headers the AI SDK set on a UI message stream (`UI_MESSAGE_STREAM_HEADERS`,
  * not exported). `Connection` is left out: it is hop-by-hop and invalid on
  * HTTP/2.
  */
-export const UI_MESSAGE_STREAM_HEADERS = {
+const UI_MESSAGE_STREAM_HEADERS = {
   'content-type': 'text/event-stream',
   'cache-control': 'no-cache',
   'x-vercel-ai-ui-message-stream': 'v1',

@@ -5,11 +5,10 @@
  */
 import { vi } from 'vitest';
 
-export const sse = (events: [string | null, unknown][]) =>
+export const sse = (events: [string, unknown][]) =>
   events
     .map(
-      ([event, data]) =>
-        `${event ? `event: ${event}\n` : ''}data: ${typeof data === 'string' ? data : JSON.stringify(data)}\n\n`,
+      ([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`,
     )
     .join('');
 
@@ -26,7 +25,12 @@ const messageStart = (usage: Record<string, number>) =>
         content: [],
         stop_reason: null,
         stop_sequence: null,
-        usage,
+        usage: {
+          cache_creation_input_tokens: 0,
+          cache_read_input_tokens: 0,
+          output_tokens: 1,
+          ...usage,
+        },
       },
     },
   ] as [string, unknown];
@@ -67,7 +71,6 @@ export const ANTHROPIC_ANSWER = sse([
     input_tokens: 12,
     cache_creation_input_tokens: 30,
     cache_read_input_tokens: 900,
-    output_tokens: 1,
   }),
   blockStart,
   ['ping', { type: 'ping' }],
@@ -79,12 +82,7 @@ export const ANTHROPIC_ANSWER = sse([
 ]);
 
 export const ANTHROPIC_MID_STREAM_ERROR = sse([
-  messageStart({
-    input_tokens: 12,
-    cache_creation_input_tokens: 0,
-    cache_read_input_tokens: 0,
-    output_tokens: 1,
-  }),
+  messageStart({ input_tokens: 12 }),
   blockStart,
   textDelta('He wor'),
   [
@@ -98,24 +96,14 @@ export const ANTHROPIC_MID_STREAM_ERROR = sse([
 
 /** Thinking-only answer cut off by max_tokens: no text at all. */
 export const ANTHROPIC_NO_TEXT = sse([
-  messageStart({
-    input_tokens: 10,
-    cache_creation_input_tokens: 0,
-    cache_read_input_tokens: 0,
-    output_tokens: 1,
-  }),
+  messageStart({ input_tokens: 10 }),
   messageDelta('max_tokens', 1000),
   ['message_stop', { type: 'message_stop' }],
 ]);
 
 /** Ends after the stop reason, without message_stop. */
 export const ANTHROPIC_NO_MESSAGE_STOP = sse([
-  messageStart({
-    input_tokens: 12,
-    cache_creation_input_tokens: 0,
-    cache_read_input_tokens: 0,
-    output_tokens: 1,
-  }),
+  messageStart({ input_tokens: 12 }),
   blockStart,
   textDelta('Done.'),
   messageDelta('end_turn', 2),
@@ -172,7 +160,22 @@ export function stubFetch(...replies: Reply[]) {
   return { fetch, requests };
 }
 
-/** Collects every event of a model stream, or the error it ends with. */
+/** A stream of `chunks`, strings encoded as UTF-8. */
+export const streamOf = (...chunks: (string | Uint8Array)[]) => {
+  const encoder = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) {
+        controller.enqueue(
+          typeof chunk === 'string' ? encoder.encode(chunk) : chunk,
+        );
+      }
+      controller.close();
+    },
+  });
+};
+
+/** Collects every event of a stream, or the error it ends with. */
 export async function collect<T>(events: AsyncIterable<T>) {
   const seen: T[] = [];
   try {
