@@ -1,12 +1,13 @@
-import { createAnthropicModel } from './llm/anthropic';
-import { createOpenAICompatibleModel } from './llm/openai-compatible';
-import type { RetryOptions } from './llm/retry';
-import type { ChatModel, FetchFn } from './llm/types';
+import {
+  createAnthropicModel,
+  type AnthropicConfig,
+  type ChatModel,
+} from './anthropic';
 
 export type AiEnv = {
   /**
-   * `anthropic` (default) speaks the Anthropic Messages API, which keeps
-   * prompt caching; `openai-compatible` covers gateways like OpenRouter.
+   * Only `anthropic` (the default) is supported: the Anthropic Messages API,
+   * directly or through a gateway that speaks it, such as Eden AI.
    */
   AI_PROVIDER?: string;
   /** Gateway endpoint, e.g. Eden AI's EU Anthropic-compatible base URL. */
@@ -22,7 +23,7 @@ export type AiEnv = {
 };
 
 /** Injected by tests; the edge uses the runtime's `fetch` and timers. */
-export type ModelDeps = { fetch?: FetchFn; sleep?: RetryOptions['sleep'] };
+export type ModelDeps = Pick<AnthropicConfig, 'fetch' | 'sleep'>;
 
 const ANTHROPIC_BASE_URL = 'https://api.anthropic.com/v1';
 
@@ -33,17 +34,12 @@ export function createModel(env: AiEnv, deps: ModelDeps = {}): ChatModel {
   if (!env.AI_API_KEY || !env.AI_MODEL) {
     throw new AiConfigError('AI_API_KEY and AI_MODEL must be set');
   }
-
-  if (env.AI_PROVIDER === 'openai-compatible') {
-    if (!env.AI_BASE_URL) {
-      throw new AiConfigError('AI_BASE_URL is required for openai-compatible');
-    }
-    return createOpenAICompatibleModel({
-      apiKey: env.AI_API_KEY,
-      model: env.AI_MODEL,
-      baseURL: env.AI_BASE_URL,
-      ...deps,
-    });
+  // Fail loudly rather than send Anthropic requests to an API that speaks
+  // something else, e.g. a leftover AI_PROVIDER=openai-compatible.
+  if (env.AI_PROVIDER && env.AI_PROVIDER !== 'anthropic') {
+    throw new AiConfigError(
+      `Unsupported AI_PROVIDER "${env.AI_PROVIDER}"; only anthropic is supported`,
+    );
   }
 
   return createAnthropicModel({

@@ -2,8 +2,8 @@
 import { DefaultChatTransport, readUIMessageStream, type UIMessage } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 
-import { frames } from './llm/test-fixtures';
-import { ProviderError, type CompletionEvent } from './llm/types';
+import { ProviderError, type CompletionEvent } from './anthropic';
+import { frames } from './test-fixtures';
 import {
   toUIMessageStreamResponse,
   type UIMessageStreamOptions,

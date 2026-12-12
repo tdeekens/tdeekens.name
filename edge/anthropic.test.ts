@@ -1,7 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
-import { createAnthropicModel, mapStopReason } from './anthropic';
+import {
+  ProviderError,
+  createAnthropicModel,
+  mapStopReason,
+  retryAfterDelayMs,
+  type CompletionRequest,
+} from './anthropic';
 import {
   ANTHROPIC_ANSWER,
   ANTHROPIC_MID_STREAM_ERROR,
@@ -13,7 +19,6 @@ import {
   stubFetch,
   type Reply,
 } from './test-fixtures';
-import { ProviderError, type CompletionRequest } from './types';
 
 const request: CompletionRequest = {
   system: [
@@ -27,7 +32,6 @@ const request: CompletionRequest = {
     { role: 'user', text: 'Since when?' },
   ],
   maxOutputTokens: 1000,
-  temperature: 0.2,
 };
 
 const setup = (
@@ -175,15 +179,99 @@ describe('createAnthropicModel', () => {
     expect(requests).toHaveLength(1);
   });
 
-  it('retries an overloaded API, then streams', async () => {
+  it('retries an overloaded API once after 1 s, then streams', async () => {
     const { model, requests, sleeps } = setup([
       errorReply(529, 'overloaded_error'),
       streamReply(ANTHROPIC_ANSWER),
     ]);
     const { events } = await collect(model.stream(request));
     expect(requests).toHaveLength(2);
-    expect(sleeps).toEqual([2000]);
+    expect(sleeps).toEqual([1000]);
     expect(events.at(-1)).toMatchObject({ type: 'finish' });
+  });
+
+  it('gives up after one retry', async () => {
+    const { model, requests, sleeps } = setup([
+      errorReply(529, 'overloaded_error'),
+      errorReply(529, 'overloaded_error'),
+    ]);
+    const { events, error } = await collect(model.stream(request));
+    expect(events).toEqual([]);
+    expect((error as ProviderError).status).toBe(529);
+    expect(requests).toHaveLength(2);
+    expect(sleeps).toEqual([1000]);
+  });
+
+  it('waits as long as retry-after asks before retrying a rate limit', async () => {
+    const { model, sleeps } = setup([
+      errorReply(429, 'rate_limit_error', { 'retry-after': '2' }),
+      streamReply(ANTHROPIC_ANSWER),
+    ]);
+    await collect(model.stream(request));
+    expect(sleeps).toEqual([2000]);
+  });
+
+  it('retries a network failure once', async () => {
+    const stub = stubFetch(streamReply(ANTHROPIC_ANSWER));
+    let calls = 0;
+    const model = createAnthropicModel({
+      apiKey: 'secret',
+      model: 'claude-x',
+      baseURL: 'https://api.anthropic.com/v1',
+      auth: 'x-api-key',
+      fetch: async (input, init) => {
+        calls++;
+        if (calls === 1) {
+          throw new TypeError('fetch failed');
+        }
+        return stub.fetch(input, init);
+      },
+      sleep: async () => {},
+    });
+    const { events, error } = await collect(model.stream(request));
+    expect(error).toBeUndefined();
+    expect(calls).toBe(2);
+    expect(events.at(-1)).toMatchObject({ type: 'finish' });
+  });
+
+  it('does not retry once the visitor has left', async () => {
+    const controller = new AbortController();
+    const abort = new DOMException('aborted', 'AbortError');
+    let calls = 0;
+    const model = createAnthropicModel({
+      apiKey: 'secret',
+      model: 'claude-x',
+      baseURL: 'https://api.anthropic.com/v1',
+      auth: 'x-api-key',
+      fetch: async () => {
+        calls++;
+        controller.abort();
+        throw abort;
+      },
+      sleep: async () => {},
+    });
+    const { error } = await collect(
+      model.stream({ ...request, signal: controller.signal }),
+    );
+    expect(error).toBe(abort);
+    expect(calls).toBe(1);
+  });
+});
+
+describe('retryAfterDelayMs', () => {
+  it.each([
+    ['1', 1000],
+    ['0', 0],
+    ['2.5', 2500],
+    // Capped so a visitor never waits long for an answer.
+    ['120', 5000],
+    // Missing, empty, negative or HTTP-date values fall back to 1 s.
+    [null, 1000],
+    ['', 1000],
+    ['-3', 1000],
+    ['Sat, 12 Dec 2026 20:00:05 GMT', 1000],
+  ])('retry-after %s waits %i ms', (header, expected) => {
+    expect(retryAfterDelayMs(header)).toBe(expected);
   });
 });
 

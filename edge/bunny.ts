@@ -5,9 +5,8 @@ import process from 'node:process';
  * enabled). Static files come from a Bunny Storage zone exposed through its
  * own pull zone (`STATIC_ORIGIN`). Bundled by `scripts/build-edge.ts`.
  *
- * Env: STATIC_ORIGIN, AI_PROVIDER,
- * AI_BASE_URL, AI_API_KEY, AI_MODEL, AI_AUTH, BUNNY_DATABASE_URL,
- * BUNNY_DATABASE_AUTH_TOKEN.
+ * Env: STATIC_ORIGIN, AI_BASE_URL, AI_API_KEY, AI_MODEL, AI_AUTH,
+ * BUNNY_DATABASE_URL, BUNNY_DATABASE_AUTH_TOKEN.
  */
 import { connect } from '@bunny.net/database-client';
 import * as BunnySDK from '@bunny.net/edgescript-sdk';

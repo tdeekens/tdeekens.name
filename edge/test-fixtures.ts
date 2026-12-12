@@ -1,7 +1,7 @@
 /**
- * Test-only: provider streams in the wire format of each API, and a fetch
- * stub that records requests. The same streams were replayed through the AI
- * SDK to capture the behavior these modules reproduce.
+ * Test-only: Anthropic Messages API streams in their wire format, and a
+ * fetch stub that records requests. The same streams were replayed through
+ * the AI SDK to capture the behavior the edge code reproduces.
  */
 import { vi } from 'vitest';
 
@@ -119,44 +119,6 @@ export const ANTHROPIC_NO_MESSAGE_STOP = sse([
   blockStart,
   textDelta('Done.'),
   messageDelta('end_turn', 2),
-]);
-
-const completionChunk = (
-  choice: Record<string, unknown> | null,
-  extra: Record<string, unknown> = {},
-) =>
-  [
-    null,
-    {
-      id: 'c1',
-      object: 'chat.completion.chunk',
-      created: 1,
-      model: 'm',
-      choices: choice ? [{ index: 0, ...choice }] : [],
-      ...extra,
-    },
-  ] as [null, unknown];
-
-export const OPENAI_ANSWER = sse([
-  completionChunk({
-    delta: { role: 'assistant', content: '' },
-    finish_reason: null,
-  }),
-  completionChunk({ delta: { content: 'He works' }, finish_reason: null }),
-  completionChunk({
-    delta: { content: ' at commercetools.' },
-    finish_reason: null,
-  }),
-  completionChunk({ delta: {}, finish_reason: 'stop' }),
-  completionChunk(null, {
-    usage: {
-      prompt_tokens: 20,
-      completion_tokens: 6,
-      total_tokens: 26,
-      prompt_tokens_details: { cached_tokens: 5 },
-    },
-  }),
-  [null, '[DONE]'],
 ]);
 
 export type Reply = {

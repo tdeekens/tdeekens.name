@@ -3,6 +3,9 @@ import type { CvContext } from '@lib/ask-about-me/context';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createHandler, type HandlerDeps } from './handler';
+import { createLog } from './log';
+import { createModel, type AiEnv } from './model';
+import type { AsyncRateLimiter } from './rate-limit';
 import {
   ANTHROPIC_ANSWER,
   ANTHROPIC_MID_STREAM_ERROR,
@@ -12,10 +15,7 @@ import {
   stubFetch,
   type RecordedRequest,
   type Reply,
-} from './llm/test-fixtures';
-import { createLog } from './log';
-import { createModel, type AiEnv } from './model';
-import type { AsyncRateLimiter } from './rate-limit';
+} from './test-fixtures';
 
 const FILES: Record<string, { body: string; type: string }> = {
   '/index.html': { body: '<h1>Home</h1>', type: 'text/html' },

@@ -12,7 +12,7 @@ pnpm serve:local    # serve dist/ through the edge handler on :4322
 pnpm parity snapshot <url> <file> && pnpm parity diff <a> <b>
 ```
 
-The "Ask about me" chat needs `AI_API_KEY` and `AI_MODEL` (plus `AI_BASE_URL` for a gateway, `AI_PROVIDER=openai-compatible` for non-Anthropic APIs).
+The "Ask about me" chat needs `AI_API_KEY` and `AI_MODEL`. It speaks the Anthropic Messages API, directly or through a gateway that speaks it such as Eden AI: set `AI_BASE_URL` to the gateway and `AI_AUTH=bearer` for bearer-token auth.
 
 ## Deployment
 

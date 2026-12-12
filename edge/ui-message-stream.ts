@@ -2,7 +2,7 @@
 // bundling the AI SDK into the edge script.
 import type { UIMessageChunk } from 'ai';
 
-import type { CompletionEvent, FinishReason, Usage } from './llm/types';
+import type { CompletionEvent, FinishReason, Usage } from './anthropic';
 
 /**
  * Headers the AI SDK set on a UI message stream (`UI_MESSAGE_STREAM_HEADERS`,

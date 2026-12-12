@@ -4,7 +4,7 @@ import { parseAskRequest } from '@lib/ask-about-me/schema';
 import { buildSystemMessages } from '@lib/ask-about-me/system-prompt';
 import type { AskVariant } from '@lib/ask-about-me/variants';
 
-import type { ChatMessage, ChatModel } from './llm/types';
+import type { ChatMessage, ChatModel } from './anthropic';
 import type { Log } from './log';
 import type { AsyncRateLimiter } from './rate-limit';
 import { toUIMessageStreamResponse } from './ui-message-stream';
@@ -137,7 +137,6 @@ export async function handleAsk(
     system: buildSystemMessages(context, variant),
     messages,
     maxOutputTokens: ASK_ABOUT_ME_CONFIG.model.maxOutputTokens,
-    temperature: ASK_ABOUT_ME_CONFIG.model.temperature,
     signal: request.signal,
   });
 
