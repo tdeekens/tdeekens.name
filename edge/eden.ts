@@ -8,18 +8,18 @@ import {
 import { readSse } from './sse';
 
 /**
- * Streams answers from the Anthropic Messages API, directly or through a
- * gateway that speaks it (Eden AI). Replaces the AI SDK on the edge, sending
- * the same request and reporting the same finish reasons and usage.
+ * Streams answers through Eden AI's Anthropic-compatible Messages endpoint.
+ * Replaces the AI SDK on the edge, sending the same request and reporting
+ * the same finish reasons and usage.
  */
 
-export type AnthropicConfig = {
+/** Eden's EU host keeps requests on providers cleared for EU data residency. */
+export const EDEN_MESSAGES_URL = 'https://api.eu.edenai.run/v3/v1/messages';
+
+export type EdenConfig = {
   apiKey: string;
+  /** Eden model id, e.g. `anthropic/claude-haiku-5-5`. */
   model: string;
-  /** e.g. `https://api.anthropic.com/v1`; `/messages` is appended. */
-  baseURL: string;
-  /** `bearer` for gateways such as Eden AI; Anthropic itself uses `x-api-key`. */
-  auth: 'x-api-key' | 'bearer';
   fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
 };
@@ -96,21 +96,21 @@ type AnthropicEvent =
   | { type: 'error'; error?: { message?: string } }
   | { type: 'ping' | 'content_block_start' | 'content_block_stop' };
 
-export function createAnthropicModel(config: AnthropicConfig): ChatModel {
+export function createEdenModel(config: EdenConfig): ChatModel {
   const fetchImpl = config.fetch ?? fetch;
   const sleep =
     config.sleep ??
     ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  const url = `${config.baseURL.replace(/\/+$/, '')}/messages`;
-  const headers: Record<string, string> = {
+  const headers = {
+    authorization: `Bearer ${config.apiKey}`,
     'anthropic-version': '2023-06-01',
     'content-type': 'application/json',
-    ...(config.auth === 'bearer'
-      ? { authorization: `Bearer ${config.apiKey}` }
-      : { 'x-api-key': config.apiKey }),
   };
 
-  /** Sends the request, retrying once on overload, rate limits and network errors. */
+  /**
+   * Sends the request, retrying once on overload, rate limits and network
+   * errors. Eden never retries a `provider/model` target on its own.
+   */
   async function send(request: CompletionRequest): Promise<Response> {
     const init = {
       method: 'POST',
@@ -121,13 +121,13 @@ export function createAnthropicModel(config: AnthropicConfig): ChatModel {
     for (let attempt = 1; ; attempt++) {
       let response: Response;
       try {
-        response = await fetchImpl(url, init);
+        response = await fetchImpl(EDEN_MESSAGES_URL, init);
       } catch (error) {
         if (request.signal?.aborted) {
           throw error;
         }
         if (attempt > 1) {
-          throw new ProviderError('Anthropic request failed', { cause: error });
+          throw new ProviderError('Eden request failed', { cause: error });
         }
         await sleep(1000);
         continue;
@@ -138,7 +138,7 @@ export function createAnthropicModel(config: AnthropicConfig): ChatModel {
       const body = await response.text().catch(() => '');
       if (attempt > 1 || !isRetryable(response.status)) {
         throw new ProviderError(
-          `Anthropic API ${response.status}: ${body.slice(0, 500)}`,
+          `Eden API ${response.status}: ${body.slice(0, 500)}`,
           {
             status: response.status,
           },
@@ -152,7 +152,7 @@ export function createAnthropicModel(config: AnthropicConfig): ChatModel {
     async *stream(request) {
       const response = await send(request);
       if (!response.body) {
-        throw new ProviderError('Anthropic response had no body');
+        throw new ProviderError('Eden response had no body');
       }
       yield { type: 'start' };
 
@@ -189,20 +189,16 @@ export function createAnthropicModel(config: AnthropicConfig): ChatModel {
           finishReason = mapStopReason(event.delta.stop_reason);
           outputTokens = event.usage?.output_tokens ?? outputTokens;
         } else if (event.type === 'error') {
-          throw new ProviderError(
-            event.error?.message ?? 'Anthropic stream error',
-          );
+          throw new ProviderError(event.error?.message ?? 'Eden stream error');
         } else if (event.type === 'message_stop') {
           yield finish();
           return;
         }
       }
-      // Some gateways close the stream after the stop reason without a
+      // Eden can close the stream after the stop reason without a
       // message_stop; that answer is complete.
       if (finishReason === undefined) {
-        throw new ProviderError(
-          'Anthropic stream ended before the answer finished',
-        );
+        throw new ProviderError('Eden stream ended before the answer finished');
       }
       yield finish();
     },

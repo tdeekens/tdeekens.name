@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 
+import { ProviderError, type CompletionRequest } from './chat-model';
 import {
-  createAnthropicModel,
+  createEdenModel,
   mapStopReason,
   retryAfterDelayMs,
-  type AnthropicConfig,
-} from './anthropic';
-import { ProviderError, type CompletionRequest } from './chat-model';
+  type EdenConfig,
+} from './eden';
 import {
   ANTHROPIC_ANSWER,
   ANTHROPIC_MID_STREAM_ERROR,
@@ -34,14 +34,12 @@ const request: CompletionRequest = {
   maxOutputTokens: 1000,
 };
 
-const setup = (replies: Reply[], overrides: Partial<AnthropicConfig> = {}) => {
+const setup = (replies: Reply[], overrides: Partial<EdenConfig> = {}) => {
   const stub = stubFetch(...replies);
   const sleeps: number[] = [];
-  const model = createAnthropicModel({
+  const model = createEdenModel({
     apiKey: 'secret',
     model: 'claude-x',
-    baseURL: 'https://api.anthropic.com/v1',
-    auth: 'x-api-key',
     fetch: stub.fetch,
     sleep: async (ms) => {
       sleeps.push(ms);
@@ -51,7 +49,7 @@ const setup = (replies: Reply[], overrides: Partial<AnthropicConfig> = {}) => {
   return { ...stub, sleeps, model };
 };
 
-describe('createAnthropicModel', () => {
+describe('createEdenModel', () => {
   // Captured from @ai-sdk/anthropic 4.0.108 for the same input.
   it('sends the Messages API request the AI SDK sent', async () => {
     const { model, requests } = setup([streamReply(ANTHROPIC_ANSWER)]);
@@ -59,10 +57,9 @@ describe('createAnthropicModel', () => {
 
     expect(requests).toHaveLength(1);
     const [sent] = requests;
-    expect(sent?.url).toBe('https://api.anthropic.com/v1/messages');
+    expect(sent?.url).toBe('https://api.eu.edenai.run/v3/v1/messages');
     expect(sent?.method).toBe('POST');
-    expect(sent?.headers.get('x-api-key')).toBe('secret');
-    expect(sent?.headers.get('authorization')).toBeNull();
+    expect(sent?.headers.get('authorization')).toBe('Bearer secret');
     expect(sent?.headers.get('anthropic-version')).toBe('2023-06-01');
     expect(sent?.headers.get('content-type')).toBe('application/json');
     expect(sent?.body).toEqual({
@@ -88,17 +85,6 @@ describe('createAnthropicModel', () => {
       stream: true,
       // No temperature, like the AI SDK for current models.
     });
-  });
-
-  it('sends a bearer token to gateways such as Eden', async () => {
-    const { model, requests } = setup([streamReply(ANTHROPIC_ANSWER)], {
-      auth: 'bearer',
-      baseURL: 'https://api.eu.edenai.run/v3/v1/',
-    });
-    await collect(model.stream(request));
-    expect(requests[0]?.url).toBe('https://api.eu.edenai.run/v3/v1/messages');
-    expect(requests[0]?.headers.get('authorization')).toBe('Bearer secret');
-    expect(requests[0]?.headers.get('x-api-key')).toBeNull();
   });
 
   it('streams text and finishes with usage as the AI SDK reported it', async () => {

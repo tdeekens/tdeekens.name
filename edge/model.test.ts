@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CompletionRequest } from './chat-model';
+import { EDEN_MESSAGES_URL } from './eden';
 import { AiConfigError, createModel, type AiEnv } from './model';
 import {
   ANTHROPIC_ANSWER,
@@ -33,47 +34,13 @@ describe('createModel', () => {
     expect(() => createModel({ AI_API_KEY: 'secret' })).toThrow(AiConfigError);
   });
 
-  // A leftover AI_PROVIDER=openai-compatible would otherwise send Anthropic
-  // requests to an API that does not speak them; the route answers 503.
-  it('rejects providers other than anthropic', () => {
-    expect(() =>
-      createModel({
-        AI_PROVIDER: 'openai-compatible',
-        AI_API_KEY: 'secret',
-        AI_MODEL: 'm',
-      }),
-    ).toThrow(AiConfigError);
-  });
-
-  it('accepts an explicit anthropic provider', () => {
-    expect(() =>
-      createModel({
-        AI_PROVIDER: 'anthropic',
-        AI_API_KEY: 'secret',
-        AI_MODEL: 'm',
-      }),
-    ).not.toThrow();
-  });
-
-  it('talks to Eden with a bearer token on the EU endpoint', async () => {
+  it('sends the model and key from env to Eden', async () => {
     const { url, headers, body } = await captureRequest({
-      AI_BASE_URL: 'https://api.eu.edenai.run/v3/v1',
       AI_API_KEY: 'secret',
       AI_MODEL: 'anthropic/claude-haiku-5-5',
-      AI_AUTH: 'bearer',
     });
-    expect(url).toBe('https://api.eu.edenai.run/v3/v1/messages');
+    expect(url).toBe(EDEN_MESSAGES_URL);
     expect(headers.get('authorization')).toBe('Bearer secret');
-    expect(headers.get('x-api-key')).toBeNull();
     expect(body).toMatchObject({ model: 'anthropic/claude-haiku-5-5' });
-  });
-
-  it('uses x-api-key for Anthropic directly', async () => {
-    const { url, headers } = await captureRequest({
-      AI_API_KEY: 'secret',
-      AI_MODEL: 'claude-haiku-5-5',
-    });
-    expect(url).toBe('https://api.anthropic.com/v1/messages');
-    expect(headers.get('x-api-key')).toBe('secret');
   });
 });

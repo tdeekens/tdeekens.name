@@ -16,7 +16,7 @@ export const ASK_ABOUT_ME_CONFIG = {
     maxMessages: 20,
     maxCharsPerMessage: 2000,
   },
-  // The model id comes from `AI_MODEL` (gateway-specific naming). No
+  // The model id comes from `AI_MODEL` (Eden naming, e.g. `anthropic/claude-haiku-5-5`). No
   // temperature: current Claude models reject sampling parameters.
   model: {
     maxOutputTokens: 1000,

@@ -52,7 +52,10 @@ const context: CvContext = {
   approxTokens: 8,
 };
 
-const ANTHROPIC_ENV: AiEnv = { AI_API_KEY: 'secret', AI_MODEL: 'claude-x' };
+const EDEN_ENV: AiEnv = {
+  AI_API_KEY: 'secret',
+  AI_MODEL: 'anthropic/claude-x',
+};
 
 let allowed: boolean;
 const limiter: AsyncRateLimiter = {
@@ -61,7 +64,7 @@ const limiter: AsyncRateLimiter = {
 const waitUntil = vi.fn();
 // Per-test provider config and replies, and the requests the model sent:
 // the real model code runs against recorded Anthropic streams.
-let modelEnv: AiEnv = ANTHROPIC_ENV;
+let modelEnv: AiEnv = EDEN_ENV;
 let providerReplies: Reply[] = [];
 let providerRequests: RecordedRequest[] = [];
 const log = {
@@ -115,7 +118,7 @@ const question = {
 
 beforeEach(() => {
   allowed = true;
-  modelEnv = ANTHROPIC_ENV;
+  modelEnv = EDEN_ENV;
   providerReplies = [streamReply(ANTHROPIC_ANSWER)];
   log.info.mockClear();
   log.error.mockClear();
