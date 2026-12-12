@@ -12,7 +12,7 @@ pnpm serve:local    # serve dist/ through the edge handler on :4322
 pnpm parity snapshot <url> <file> && pnpm parity diff <a> <b>
 ```
 
-The "Ask about me" chat needs `AI_API_KEY` and `AI_MODEL` (plus `AI_BASE_URL` for a gateway, `AI_PROVIDER=openai-compatible` for non-Anthropic APIs).
+The "Ask about me" chat goes through Eden AI's EU Anthropic-compatible Messages endpoint. It needs `AI_API_KEY` (an Eden key) and `AI_MODEL` (an Eden model id such as `anthropic/claude-haiku-5-5`).
 
 ## Deployment
 
@@ -27,5 +27,5 @@ Pushes to `main` deploy via `.github/workflows/deploy.yml`: build, upload change
     - `BUNNY_STATIC_HOST`: the static pull zone hostname, for purging by URL.
     - `BUNNY_SITE_EXTRA_HOSTS`: e.g. the edge pull zone's `b-cdn.net` hostname.
     - `ASSETS_URL`: the static pull zone origin, e.g. `https://tdeekens.b-cdn.net`. Hashed `/_astro/*` files (CSS, JS, fonts) then load from it directly instead of through the edge script, which cuts scripting invocations. Unset, they stay same-origin.
-- **Edge script env (set in Bunny):** `STATIC_ORIGIN` (the static pull zone URL), `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`, `AI_AUTH`, `BUNNY_DATABASE_URL`, `BUNNY_DATABASE_AUTH_TOKEN`. Every host except the one in `SITE_URL` gets `X-Robots-Tag: noindex`.
+- **Edge script env (set in Bunny):** `STATIC_ORIGIN` (the static pull zone URL), `AI_API_KEY`, `AI_MODEL`, `BUNNY_DATABASE_URL`, `BUNNY_DATABASE_AUTH_TOKEN`. Every host except the one in `SITE_URL` gets `X-Robots-Tag: noindex`.
 - **Full purge:** run the workflow manually with `full_purge`, e.g. after changing cache headers in the edge script.

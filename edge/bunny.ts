@@ -5,8 +5,7 @@ import process from 'node:process';
  * enabled). Static files come from a Bunny Storage zone exposed through its
  * own pull zone (`STATIC_ORIGIN`). Bundled by `scripts/build-edge.ts`.
  *
- * Env: STATIC_ORIGIN, AI_PROVIDER,
- * AI_BASE_URL, AI_API_KEY, AI_MODEL, AI_AUTH, BUNNY_DATABASE_URL,
+ * Env: STATIC_ORIGIN, AI_API_KEY, AI_MODEL (Eden AI), BUNNY_DATABASE_URL,
  * BUNNY_DATABASE_AUTH_TOKEN.
  */
 import { connect } from '@bunny.net/database-client';
@@ -14,6 +13,7 @@ import * as BunnySDK from '@bunny.net/edgescript-sdk';
 import { ASK_ABOUT_ME_CONFIG } from '@lib/ask-about-me/config';
 import type { CvContext } from '@lib/ask-about-me/context';
 
+import type { ChatModel } from './chat-model';
 import blogrollContext from './generated/context-blogroll.json';
 import context from './generated/context.json';
 import routes from './generated/routes.json';
@@ -67,6 +67,9 @@ function createLimiter(): AsyncRateLimiter {
   );
 }
 
+// Built once per isolate; a config error leaves it unset and is retried.
+let model: ChatModel | undefined;
+
 const handle = createHandler({
   fetchAsset: createStaticFetch(staticOrigin, log),
   routes,
@@ -79,7 +82,7 @@ const handle = createHandler({
       blogroll: blogrollContext as CvContext,
     },
     limiter: createLimiter(),
-    getModel: () => createModel(env),
+    getModel: () => (model ??= createModel(env)),
     log,
   },
 });

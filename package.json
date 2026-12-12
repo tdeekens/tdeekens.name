@@ -21,8 +21,6 @@
     "deploy:edge": "tsx scripts/deploy-edge.ts"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "4.0.108",
-    "@ai-sdk/openai-compatible": "3.0.94",
     "@ai-sdk/react": "4.0.181",
     "@astrojs/mdx": "8.1.6",
     "@astrojs/react": "7.1.9",

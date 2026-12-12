@@ -1,5 +1,3 @@
-import type { SystemModelMessage } from 'ai';
-
 import type { CvContext } from './context';
 import type { AskVariant } from './variants';
 
@@ -30,8 +28,11 @@ const VARIANT_NUDGES: Record<AskVariant, string> = {
   general: `The visitor is on the homepage and may ask about anything in the CONTEXT: Tobias's career, the books he reads, the blogs he follows, or the posts he has written. Pick whichever sources answer the question best and link the relevant page on tdeekens.name.`,
 };
 
+/** One system prompt block; `cache` marks an Anthropic prompt-cache breakpoint. */
+export type SystemPromptBlock = { text: string; cache?: boolean };
+
 /**
- * Ordering is load-bearing. Anthropic caches the prefix up to the `cacheControl`
+ * Ordering is load-bearing. Anthropic caches the prefix up to the `cache`
  * breakpoint, so RULES and CONTEXT must be byte-identical across variants and
  * anything variant-specific has to sit after the breakpoint. Move the nudge into
  * RULES and every variant gets its own cache entry.
@@ -39,14 +40,8 @@ const VARIANT_NUDGES: Record<AskVariant, string> = {
 export const buildSystemMessages = (
   context: CvContext,
   variant: AskVariant,
-): SystemModelMessage[] => [
-  { role: 'system', content: RULES },
-  {
-    role: 'system',
-    content: `CONTEXT:\n\n${context.combinedMarkdown}`,
-    providerOptions: {
-      anthropic: { cacheControl: { type: 'ephemeral' } },
-    },
-  },
-  { role: 'system', content: VARIANT_NUDGES[variant] },
+): SystemPromptBlock[] => [
+  { text: RULES },
+  { text: `CONTEXT:\n\n${context.combinedMarkdown}`, cache: true },
+  { text: VARIANT_NUDGES[variant] },
 ];

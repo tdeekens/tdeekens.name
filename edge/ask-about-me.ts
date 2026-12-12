@@ -1,18 +1,13 @@
 import { ASK_ABOUT_ME_CONFIG } from '@lib/ask-about-me/config';
 import type { CvContext } from '@lib/ask-about-me/context';
-import { parseAskRequest } from '@lib/ask-about-me/schema';
+import { parseAskRequest, type AskRequest } from '@lib/ask-about-me/schema';
 import { buildSystemMessages } from '@lib/ask-about-me/system-prompt';
 import type { AskVariant } from '@lib/ask-about-me/variants';
-import {
-  convertToModelMessages,
-  streamText,
-  type LanguageModel,
-  type ModelMessage,
-  type UIMessage,
-} from 'ai';
 
+import type { ChatMessage, ChatModel } from './chat-model';
 import type { Log } from './log';
 import type { AsyncRateLimiter } from './rate-limit';
+import { toUIMessageStreamResponse } from './ui-message-stream';
 
 type AskErrorCode =
   | 'method_not_allowed'
@@ -22,6 +17,15 @@ type AskErrorCode =
   | 'model_unavailable';
 
 const MAX_BODY_BYTES = 64 * 1024;
+
+type AskMessage = AskRequest['messages'][number];
+
+/** The text parts of a message; other parts such as `step-start` are UI state. */
+const textOf = (message: AskMessage, separator: string) =>
+  message.parts
+    .filter((p): p is { type: 'text'; text: string } => p.type === 'text')
+    .map((p) => p.text)
+    .join(separator);
 
 const json = (
   status: number,
@@ -34,7 +38,7 @@ export type AskDeps = {
   contexts: Record<AskVariant, CvContext>;
   limiter: AsyncRateLimiter;
   /** Lazy so a missing AI config only fails chat requests, not the site. */
-  getModel: () => LanguageModel;
+  getModel: () => ChatModel;
   log: Log;
 };
 
@@ -98,7 +102,7 @@ export async function handleAsk(
     );
   }
 
-  let model: LanguageModel;
+  let model: ChatModel;
   try {
     model = deps.getModel();
   } catch (error) {
@@ -110,15 +114,8 @@ export async function handleAsk(
   }
 
   const userMessages = parsed.data.messages.filter((m) => m.role === 'user');
-  const question =
-    userMessages
-      .at(-1)
-      ?.parts.filter(
-        (p): p is { type: 'text'; text: string } => p.type === 'text',
-      )
-      .map((p) => p.text)
-      .join(' ')
-      .trim() ?? '';
+  const lastUserMessage = userMessages.at(-1);
+  const question = lastUserMessage ? textOf(lastUserMessage, ' ').trim() : '';
   const turn = userMessages.length;
   const { variant } = parsed.data;
   const context = deps.contexts[variant];
@@ -128,21 +125,28 @@ export async function handleAsk(
     'asked',
   );
 
-  const messages: ModelMessage[] = await convertToModelMessages(
-    parsed.data.messages as UIMessage[],
-  );
+  // Only text reaches the model; parts such as `step-start` are UI state.
+  // A message without text (e.g. an aborted reply) carries nothing to send.
+  const messages: ChatMessage[] = parsed.data.messages.flatMap((message) => {
+    const text = textOf(message, '');
+    return text === '' ? [] : [{ role: message.role, text }];
+  });
 
-  const result = streamText({
-    model,
-    instructions: buildSystemMessages(context, variant),
+  const events = model.stream({
+    system: buildSystemMessages(context, variant),
     messages,
     maxOutputTokens: ASK_ABOUT_ME_CONFIG.model.maxOutputTokens,
-    // Extended thinking would spend the short answer budget before any text
-    // is written, so the visitor got an empty reply.
-    providerOptions: { anthropic: { thinking: { type: 'disabled' } } },
-    temperature: ASK_ABOUT_ME_CONFIG.model.temperature,
-    abortSignal: request.signal,
-    onEnd: ({ usage, finishReason, text }) => {
+    signal: request.signal,
+  });
+
+  return toUIMessageStreamResponse(events, {
+    headers: {
+      'Cache-Control': 'no-cache, no-transform',
+      'X-Context-Tokens': String(context.approxTokens),
+    },
+    errorText: 'Something went wrong. Please try again.',
+    signal: request.signal,
+    onFinish: ({ usage, finishReason, text }) => {
       log.info(
         {
           question,
@@ -150,9 +154,9 @@ export async function handleAsk(
           variant,
           finishReason,
           latencyMs: Date.now() - startedAt,
-          inputTokens: usage.inputTokens,
-          cachedInputTokens: usage.inputTokenDetails.cacheReadTokens,
-          outputTokens: usage.outputTokens,
+          inputTokens: usage?.inputTokens,
+          cachedInputTokens: usage?.cachedInputTokens,
+          outputTokens: usage?.outputTokens,
           answerChars: text.length,
         },
         'answered',
@@ -161,17 +165,8 @@ export async function handleAsk(
         log.warn({ question, variant, finishReason }, 'answer had no text');
       }
     },
-    onError: ({ error }) => {
+    onError: (error) => {
       log.error({ err: error }, 'stream error');
     },
-  });
-
-  return result.toUIMessageStreamResponse({
-    headers: {
-      'Cache-Control': 'no-cache, no-transform',
-      'X-Accel-Buffering': 'no',
-      'X-Context-Tokens': String(context.approxTokens),
-    },
-    onError: () => 'Something went wrong. Please try again.',
   });
 }
